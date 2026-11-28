@@ -1,0 +1,21 @@
+# Python & virtual environment
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+
+# Claude Code personal local overrides
+.claude/settings.local.json
+CLAUDE.local.md
+
+# IDE & OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

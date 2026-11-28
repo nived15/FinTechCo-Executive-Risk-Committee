@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinTechCo Executive Risk Committee — Macro Rate Sensitivity Brief</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<style>
+:root { --navy:#0F172A; --bg:#F8FAFC; --line:#E2E8F0; --text:#1E293B; --muted:#64748B; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); line-height:1.45;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+header { background:var(--navy); color:#F8FAFC; padding:22px 0; }
+.wrap { max-width:1760px; margin:0 auto; padding:0 32px; }
+h1 { margin:0 0 10px; font-size:26px; font-weight:600; letter-spacing:-0.01em; }
+h2 { margin:0 0 4px; font-size:17px; font-weight:600; }
+h3 { margin:14px 0 4px; font-size:13px; font-weight:600; }
+.meta { display:flex; flex-wrap:wrap; gap:12px; align-items:center; font-size:13px; color:#CBD5E1; }
+.coverage { border:1px solid #475569; border-radius:999px; padding:3px 12px; color:#F8FAFC; }
+header code { color:#F8FAFC; }
+main.wrap { padding-top:20px; padding-bottom:4px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; min-width:0; }
+section { margin-bottom:16px; }
+.kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px; }
+.kpi-label { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted); }
+.tag { margin-left:6px; padding:1px 5px; border:1px solid #CBD5E1; border-radius:4px; font-size:9px; vertical-align:middle; }
+.kpi-value { font-size:30px; font-weight:650; margin:6px 0; font-variant-numeric:tabular-nums; }
+.badge { display:inline-block; font-size:12px; font-weight:600; border-radius:6px; padding:3px 8px; margin-bottom:6px; }
+.good { background:#DCFCE7; color:#166534; }
+.bad { background:#FEE2E2; color:#991B1B; }
+.neutral { background:#F1F5F9; color:#334155; }
+.kpi-sub, .note { font-size:12px; color:var(--muted); }
+.swatch { display:inline-block; width:12px; height:12px; border-radius:3px; margin:0 5px 0 12px; vertical-align:-1px; }
+.hike { background:rgba(220,38,38,0.18); }
+.cut { background:rgba(37,99,235,0.18); }
+.row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+#timeseries { height:480px; }
+#lag { height:480px; }
+#rolling { height:620px; }
+table { width:100%; border-collapse:collapse; font-size:12px; font-variant-numeric:tabular-nums; }
+th, td { text-align:right; padding:5px 8px; border-bottom:1px solid var(--line); }
+th:first-child, td:first-child { text-align:left; }
+th { color:var(--muted); font-weight:600; }
+tr.best { background:#EFF6FF; font-weight:600; }
+.takeaways li { margin-bottom:10px; font-size:14px; }
+.governance { background:#FFFBEB; border-color:#F59E0B; border-left-width:5px; }
+.governance li { margin-bottom:8px; font-size:13.5px; }
+.recommendation { border-top:1px solid #FCD34D; padding-top:10px; font-size:13.5px; }
+footer { background:#fff; border-top:1px solid var(--line); padding:20px 0 28px; font-size:12px; }
+footer code { overflow-wrap:anywhere; }
+.stamp { font-weight:600; }
+.chart-error { padding:24px; color:#991B1B; font-size:13px; }
+@media (max-width:1300px) { .kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } .row { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:700px) { .kpis { grid-template-columns:minmax(0,1fr); } .wrap { padding:0 16px; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>FinTechCo Executive Risk Committee — Macro Rate Sensitivity Brief</h1>
+<div class="meta">
+<span class="coverage">Coverage: 2015-01 to 2026-10</span>
+<span>Production publish target: <code>s3://fintechco-exec-briefings-us-east-1/macro-risk/</code> · CloudFront (internal)</span>
+<span>Portfolio data: synthetic demo data</span>
+</div>
+</div></header>
+<main class="wrap">
+<section class="kpis" aria-label="Key indicators">
+<article class="card kpi" data-metric="FEDFUNDS"><div class="kpi-label">Fed Funds Rate</div><div class="kpi-value">3.88%</div><div class="badge neutral">▼ -0.21 pp 12M</div><div class="kpi-sub">Prior 4.09% (2025-10)</div><div class="kpi-sub">As of 2026-10</div></article>
+<article class="card kpi" data-metric="UNRATE"><div class="kpi-label">Unemployment Rate</div><div class="kpi-value">4.10%</div><div class="badge good">▼ -0.35 pp 12M · favourable</div><div class="kpi-sub">Prior 4.45% (2025-10) — interpolated</div><div class="kpi-sub">As of 2026-10</div></article>
+<article class="card kpi" data-metric="vix_mean"><div class="kpi-label">VIX (monthly mean)</div><div class="kpi-value">16.9</div><div class="badge good">▼ -1.2 pts 12M · favourable</div><div class="kpi-sub">Peak 20.0 (-5.3 pts vs prior year)</div><div class="kpi-sub">Prior 18.1 (2025-10)</div><div class="kpi-sub">As of 2026-10</div></article>
+<article class="card kpi" data-metric="delinquency_30d_pct"><div class="kpi-label">30-Day Delinquency<span class="tag">Synthetic</span></div><div class="kpi-value">2.55%</div><div class="badge good">▼ -0.14 pp 12M · favourable</div><div class="kpi-sub">Prior 2.68% (2025-10)</div><div class="kpi-sub">As of 2026-10</div></article>
+<article class="card kpi" data-metric="payment_volume_musd"><div class="kpi-label">Payment Volume<span class="tag">Synthetic</span></div><div class="kpi-value">$813.1M</div><div class="badge good">▲ +47.1 $M 12M · favourable</div><div class="kpi-sub">Prior $766.0M (2025-10)</div><div class="kpi-sub">As of 2026-10</div></article>
+<article class="card kpi" data-metric="net_interest_margin_pct"><div class="kpi-label">Net Interest Margin<span class="tag">Synthetic</span></div><div class="kpi-value">3.19%</div><div class="badge bad">▼ -0.13 pp 12M · adverse</div><div class="kpi-sub">Prior 3.33% (2025-10)</div><div class="kpi-sub">As of 2026-10</div></article>
+</section>
+<section class="card">
+<h2>Macro and Portfolio Time Series</h2>
+<div class="note">Policy-rate regime:<span class="swatch hike"></span>Hiking<span class="swatch cut"></span>Cutting
+· Unshaded: holding or unclassified · Left axis percent, right axis VIX</div>
+<div id="timeseries"></div>
+</section>
+<section class="row">
+<div class="card">
+<h2>Lag Transmission Analysis</h2>
+<div class="note">Top: univariate Pearson r of lagged Fed funds with each series. Bottom: R² of
+delinquency_30d_pct ~ lagged_FEDFUNDS + UNRATE + vix_mean. Sample 2016-01 to 2026-10 (n = 130).</div>
+<div id="lag"></div>
+<table><thead><tr><th>Lag</th><th>r UNRATE</th><th>r VIX</th><th>r Delinq.</th><th>OLS R²</th><th>Durbin-Watson</th></tr></thead><tbody><tr><td>0M</td><td>-0.430</td><td>-0.207</td><td>0.703</td><td>0.837</td><td>0.22</td></tr><tr><td>3M</td><td>-0.313</td><td>-0.188</td><td>0.818</td><td>0.936</td><td>0.33</td></tr><tr class="best"><td>6M</td><td>-0.214</td><td>-0.152</td><td>0.892</td><td>0.990</td><td>0.98</td></tr><tr><td>9M</td><td>-0.108</td><td>-0.079</td><td>0.919</td><td>0.959</td><td>0.37</td></tr><tr><td>12M</td><td>-0.018</td><td>-0.021</td><td>0.897</td><td>0.867</td><td>0.18</td></tr></tbody></table>
+</div>
+<div class="card">
+<h2>12-Month Rolling Correlations</h2>
+<div class="note">Fed funds against each series, same-month values. Shading shows rate regime.
+Gaps mark windows where correlation is undefined (an input did not change).</div>
+<div id="rolling"></div>
+</div>
+</section>
+<section class="row">
+<div class="card takeaways">
+<h2>Executive Takeaways</h2>
+<ol><li><strong>Rate regime is currently “hiking” (since 2026-09).</strong> Fed funds is 3.88%, -0.21 pp over 12 months. The regime label reflects only the latest 3-month change, so it can differ in direction from the 12-month move.</li><li><strong>30-day delinquency is 2.55% (-0.14 pp over 12 months).</strong> Net interest margin is 3.19% (-0.13 pp) and payment volume $813.1M (+47.1 $M). Portfolio figures are synthetic demo data.</li><li><strong>Modelled rate-to-delinquency transmission lag: 6 months.</strong> Raw correlation with delinquency peaks at 9 months (r = 0.919); controlling for unemployment and VIX, explanatory power peaks at 6 months (R² = 0.990). The multivariate view is the better guide because it separates the rate effect from concurrent labour-market and volatility conditions.</li><li><strong>Sensitivity: +0.22 pp delinquency per +1 pp in Fed funds.</strong> Estimated at the 6-month lag over 2016-01 to 2026-10 (n = 130), holding unemployment and VIX constant. This is an in-sample association, not a causal or forecast estimate.</li><li><strong>Plan on a lagged response: monitor delinquency about 6 months after rate moves.</strong> Treat this as a monitoring hypothesis to validate on real portfolio data before it informs limits, reserves or pricing.</li></ol>
+</div>
+<aside class="card governance">
+<h2>Model Risk &amp; Governance Notes</h2>
+<ul><li>The credit portfolio is synthetic demo data generated with a FEDFUNDS effect centred on a 6-month lag; recovering that lag validates the method and is not evidence about a real portfolio.</li><li>Monthly levels are trending and autocorrelated, so correlations can be inflated and classical OLS p-values optimistic (see durbin_watson).</li><li>Only the listed lags were tested.</li></ul>
+<p class="recommendation"><strong>Recommended next step:</strong> Durbin-Watson at the 6-month lag is 0.98 (about 2 indicates uncorrelated residuals), indicating positive residual autocorrelation. Before relying on significance tests, re-estimate standard errors with Newey-West (HAC) and test the relationship in first differences and out of sample. Neither has been done in this brief.</p>
+</aside>
+</section>
+</main>
+<footer><div class="wrap">
+<h2>Data Lineage</h2>
+<p>FRED series: <code>FEDFUNDS, UNRATE, VIXCLS</code> ·
+Interpolated: <code>UNRATE 2025-10-01</code> ·
+Window: 2015-01-01 to 2026-10-01 (142 months)</p>
+<table><thead><tr><th>Series ID</th><th>Loaded from</th><th>Raw obs.</th>
+<th>Missing (raw)</th><th>Missing (in window)</th><th>Interpolated</th>
+<th>Interpolated dates</th></tr></thead><tbody><tr><td>FEDFUNDS</td><td>cache</td><td>142</td><td>0</td><td>0</td><td>0</td><td>none</td></tr><tr><td>UNRATE</td><td>cache</td><td>142</td><td>1</td><td>1</td><td>1</td><td>2025-10-01</td></tr><tr><td>VIXCLS</td><td>cache</td><td>3,106</td><td>79</td><td>79</td><td>0</td><td>none</td></tr></tbody></table>
+<p>Portfolio: <code>data/internal/credit_portfolio_monthly.csv</code>,
+142 rows, synthetic demo data.</p>
+<h3>AWS production mapping (us-east-1) — mapping only</h3>
+<ul><li><strong>fred_raw</strong> <code>s3://fintechco-risk-raw-us-east-1/macro/fred/</code> ← <code>data/cache/</code></li><li><strong>credit_portfolio</strong> <code>s3://fintechco-risk-curated-us-east-1/portfolio/credit_portfolio_monthly.csv</code> ← <code>data/internal/credit_portfolio_monthly.csv</code></li><li><strong>exec_dashboards</strong> <code>s3://fintechco-exec-briefings-us-east-1/macro-risk/</code> ← <code>dashboard/</code></li></ul>
+<h3>Methodology</h3>
+<ul><li>Isolated single-month gaps filled with the mean of the adjacent months.</li><li>Daily VIXCLS to monthly mean and maximum; missing days ignored.</li><li>3-month FEDFUNDS change above +0.10 pp is hiking, below -0.10 pp is cutting, otherwise holding.</li></ul>
+<p class="stamp">Data generated (UTC): <time>2026-11-28T08:58:36+00:00</time></p>
+</div></footer>
+<script type="application/json" id="chart-data">{"dates": ["2015-01-01", "2015-02-01", "2015-03-01", "2015-04-01", "2015-05-01", "2015-06-01", "2015-07-01", "2015-08-01", "2015-09-01", "2015-10-01", "2015-11-01", "2015-12-01", "2016-01-01", "2016-02-01", "2016-03-01", "2016-04-01", "2016-05-01", "2016-06-01", "2016-07-01", "2016-08-01", "2016-09-01", "2016-10-01", "2016-11-01", "2016-12-01", "2017-01-01", "2017-02-01", "2017-03-01", "2017-04-01", "2017-05-01", "2017-06-01", "2017-07-01", "2017-08-01", "2017-09-01", "2017-10-01", "2017-11-01", "2017-12-01", "2018-01-01", "2018-02-01", "2018-03-01", "2018-04-01", "2018-05-01", "2018-06-01", "2018-07-01", "2018-08-01", "2018-09-01", "2018-10-01", "2018-11-01", "2018-12-01", "2019-01-01", "2019-02-01", "2019-03-01", "2019-04-01", "2019-05-01", "2019-06-01", "2019-07-01", "2019-08-01", "2019-09-01", "2019-10-01", "2019-11-01", "2019-12-01", "2020-01-01", "2020-02-01", "2020-03-01", "2020-04-01", "2020-05-01", "2020-06-01", "2020-07-01", "2020-08-01", "2020-09-01", "2020-10-01", "2020-11-01", "2020-12-01", "2021-01-01", "2021-02-01", "2021-03-01", "2021-04-01", "2021-05-01", "2021-06-01", "2021-07-01", "2021-08-01", "2021-09-01", "2021-10-01", "2021-11-01", "2021-12-01", "2022-01-01", "2022-02-01", "2022-03-01", "2022-04-01", "2022-05-01", "2022-06-01", "2022-07-01", "2022-08-01", "2022-09-01", "2022-10-01", "2022-11-01", "2022-12-01", "2023-01-01", "2023-02-01", "2023-03-01", "2023-04-01", "2023-05-01", "2023-06-01", "2023-07-01", "2023-08-01", "2023-09-01", "2023-10-01", "2023-11-01", "2023-12-01", "2024-01-01", "2024-02-01", "2024-03-01", "2024-04-01", "2024-05-01", "2024-06-01", "2024-07-01", "2024-08-01", "2024-09-01", "2024-10-01", "2024-11-01", "2024-12-01", "2025-01-01", "2025-02-01", "2025-03-01", "2025-04-01", "2025-05-01", "2025-06-01", "2025-07-01", "2025-08-01", "2025-09-01", "2025-10-01", "2025-11-01", "2025-12-01", "2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01", "2026-05-01", "2026-06-01", "2026-07-01", "2026-08-01", "2026-09-01", "2026-10-01"], "series": {"FEDFUNDS": [0.11, 0.11, 0.11, 0.12, 0.12, 0.13, 0.13, 0.14, 0.14, 0.12, 0.12, 0.24, 0.34, 0.38, 0.36, 0.37, 0.37, 0.38, 0.39, 0.4, 0.4, 0.4, 0.41, 0.54, 0.65, 0.66, 0.79, 0.9, 0.91, 1.04, 1.15, 1.16, 1.15, 1.15, 1.16, 1.3, 1.41, 1.42, 1.51, 1.69, 1.7, 1.82, 1.91, 1.91, 1.95, 2.19, 2.2, 2.27, 2.4, 2.4, 2.41, 2.42, 2.39, 2.38, 2.4, 2.13, 2.04, 1.83, 1.55, 1.55, 1.55, 1.58, 0.65, 0.05, 0.05, 0.08, 0.09, 0.1, 0.09, 0.09, 0.09, 0.09, 0.09, 0.08, 0.07, 0.07, 0.06, 0.08, 0.1, 0.09, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.2, 0.33, 0.77, 1.21, 1.68, 2.33, 2.56, 3.08, 3.78, 4.1, 4.33, 4.57, 4.65, 4.83, 5.06, 5.08, 5.12, 5.33, 5.33, 5.33, 5.33, 5.33, 5.33, 5.33, 5.33, 5.33, 5.33, 5.33, 5.33, 5.33, 5.13, 4.83, 4.64, 4.48, 4.33, 4.33, 4.33, 4.33, 4.33, 4.33, 4.33, 4.33, 4.22, 4.09, 3.88, 3.72, 3.64, 3.64, 3.64, 3.64, 3.63, 3.63, 3.63, 3.63, 3.75, 3.88], "UNRATE": [5.7, 5.5, 5.4, 5.4, 5.6, 5.3, 5.2, 5.1, 5.0, 5.0, 5.1, 5.0, 4.8, 4.9, 5.0, 5.1, 4.8, 4.9, 4.8, 4.9, 5.0, 4.9, 4.7, 4.7, 4.7, 4.6, 4.4, 4.4, 4.4, 4.3, 4.3, 4.4, 4.3, 4.2, 4.2, 4.1, 4.0, 4.1, 4.0, 4.0, 3.8, 4.0, 3.8, 3.8, 3.7, 3.8, 3.8, 3.9, 4.0, 3.8, 3.8, 3.7, 3.6, 3.6, 3.7, 3.6, 3.5, 3.6, 3.6, 3.6, 3.6, 3.5, 4.4, 14.8, 13.2, 11.0, 10.2, 8.4, 7.8, 6.9, 6.7, 6.7, 6.4, 6.2, 6.1, 6.1, 5.8, 5.9, 5.4, 5.1, 4.7, 4.5, 4.1, 3.9, 4.0, 3.9, 3.7, 3.7, 3.6, 3.6, 3.5, 3.6, 3.5, 3.6, 3.6, 3.5, 3.5, 3.6, 3.5, 3.4, 3.6, 3.6, 3.5, 3.7, 3.7, 3.9, 3.7, 3.8, 3.7, 3.9, 3.9, 3.9, 3.9, 4.1, 4.2, 4.2, 4.1, 4.1, 4.2, 4.1, 4.0, 4.2, 4.2, 4.2, 4.3, 4.1, 4.3, 4.3, 4.4, 4.45, 4.5, 4.4, 4.3, 4.4, 4.3, 4.3, 4.3, 4.2, 4.1, 4.1, 4.2, 4.1], "vix_mean": [19.1195, 15.904211, 14.812727, 13.494762, 13.3385, 14.339545, 14.352727, 19.428095, 24.377143, 16.789545, 16.21, 18.025455, 23.717895, 22.517, 15.849091, 14.300476, 14.852857, 17.774545, 13.1585, 12.399565, 14.219524, 14.585238, 15.23619, 12.472381, 11.6085, 11.530526, 11.897826, 13.136316, 10.862273, 10.513636, 10.2645, 11.975652, 10.438, 10.125455, 10.540476, 10.2645, 11.062381, 22.464737, 19.02381, 18.267619, 14.124545, 13.678095, 13.147619, 12.546957, 12.910526, 19.352174, 19.389048, 24.953158, 19.572381, 15.234737, 14.485238, 12.949048, 16.721818, 15.836, 13.305909, 18.979091, 15.559, 15.466522, 12.5235, 13.756667, 13.940952, 19.628947, 57.736818, 41.45381, 30.897, 31.119545, 26.840455, 22.889524, 27.647619, 29.438636, 24.9955, 22.374091, 24.91, 23.140526, 21.843043, 17.41619, 19.7605, 16.956818, 17.603333, 17.472727, 19.824762, 17.871429, 18.500476, 21.354545, 23.181, 25.748421, 26.968696, 24.3735, 29.313636, 28.233182, 24.995238, 22.169565, 27.341818, 30.005714, 23.299091, 21.784286, 20.169048, 20.1205, 21.644348, 17.817895, 17.636087, 14.003182, 13.932381, 15.853913, 15.173333, 18.887727, 14.019091, 12.7185, 13.388636, 13.980476, 13.7875, 16.137727, 13.058696, 12.667, 14.373913, 19.312273, 17.663333, 19.96087, 16.015238, 15.86619, 16.763636, 16.968, 21.841429, 31.96619, 20.462273, 18.403333, 16.381304, 15.75, 15.789091, 18.086522, 19.7695, 15.548182, 16.179048, 19.207, 25.596818, 19.811905, 17.237143, 17.906818, 17.09087, 15.229524, 15.775455, 16.895909], "delinquency_30d_pct": [1.941, 1.843, 1.871, 1.889, 1.805, 1.764, 1.801, 1.847, 1.903, 1.802, 1.862, 1.897, 1.92, 1.952, 1.885, 1.818, 1.823, 1.837, 1.853, 1.852, 1.869, 1.839, 1.892, 1.842, 1.813, 1.797, 1.814, 1.836, 1.828, 1.84, 1.928, 1.902, 1.861, 1.838, 1.898, 1.948, 1.938, 2.024, 1.959, 2.0, 1.977, 2.019, 1.97, 1.99, 2.007, 2.11, 2.157, 2.229, 2.213, 2.14, 2.15, 2.169, 2.139, 2.152, 2.152, 2.199, 2.168, 2.252, 2.163, 2.219, 2.124, 2.151, 2.603, 3.362, 3.09, 2.892, 2.74, 2.467, 2.367, 2.166, 2.018, 1.974, 1.973, 1.994, 1.986, 1.969, 1.936, 1.925, 1.909, 1.853, 1.856, 1.782, 1.746, 1.755, 1.751, 1.817, 1.796, 1.783, 1.848, 1.848, 1.821, 1.785, 1.824, 1.906, 1.855, 1.907, 1.996, 2.125, 2.282, 2.321, 2.471, 2.593, 2.609, 2.718, 2.691, 2.786, 2.727, 2.75, 2.818, 2.79, 2.848, 2.888, 2.832, 2.799, 2.863, 2.907, 2.909, 2.937, 2.973, 2.922, 2.87, 2.901, 2.924, 3.023, 2.876, 2.784, 2.793, 2.69, 2.677, 2.682, 2.714, 2.628, 2.689, 2.719, 2.704, 2.607, 2.591, 2.601, 2.636, 2.684, 2.634, 2.547], "fedfunds_vs_unrate": [null, null, null, null, null, null, null, null, null, null, null, -0.525062, -0.668971, -0.678745, -0.645987, -0.557029, -0.643488, -0.6384, -0.623909, -0.568482, -0.495651, -0.510682, -0.318597, -0.472936, -0.63049, -0.738619, -0.843744, -0.906107, -0.931242, -0.940952, -0.941834, -0.912722, -0.924597, -0.919985, -0.912215, -0.901494, -0.903731, -0.870554, -0.905177, -0.88731, -0.900689, -0.846907, -0.871607, -0.902409, -0.904478, -0.865761, -0.814002, -0.668324, -0.391075, -0.233022, -0.095238, -0.019882, -0.21257, -0.05168, -0.05786, 0.132272, 0.360999, 0.459037, 0.478783, 0.507253, 0.532369, 0.560938, -0.616418, -0.746941, -0.837674, -0.871122, -0.895994, -0.885297, -0.864162, -0.821546, -0.763615, -0.69314, -0.590987, -0.489506, -0.710018, -0.412653, 0.3843, 0.609246, 0.484041, 0.171811, 0.095543, 0.033466, -0.039218, -0.15003, -0.284313, -0.30379, -0.420111, -0.464332, -0.450719, -0.504194, -0.584969, -0.611805, -0.685171, -0.739767, -0.690692, -0.68725, -0.700563, -0.586801, -0.532978, -0.46483, -0.247162, -0.013836, -0.214096, 0.152852, 0.182792, 0.482191, 0.654452, 0.695467, 0.701661, 0.798936, 0.837115, 0.740147, 0.720274, 0.620732, null, null, -0.288243, -0.336205, -0.472691, -0.430975, -0.250105, -0.307705, -0.304485, -0.235627, -0.121855, 0.032788, -0.153599, -0.364161, -0.410721, -0.542327, -0.776856, -0.674689, -0.558894, -0.559028, -0.441249, -0.310245, -0.24075, 0.215882, 0.401595, 0.590014, 0.603939, 0.167487], "fedfunds_vs_vix": [null, null, null, null, null, null, null, null, null, null, null, 0.262507, 0.621513, 0.676911, 0.495283, 0.276473, 0.089988, -0.007105, -0.242924, -0.301959, -0.127808, -0.181319, -0.394836, -0.504041, -0.496439, -0.728188, -0.700458, -0.579922, -0.637371, -0.735923, -0.792501, -0.781285, -0.774682, -0.739424, -0.617015, -0.576193, -0.494943, 0.337613, 0.560557, 0.716618, 0.663658, 0.546816, 0.410476, 0.307684, 0.175007, 0.223082, 0.198067, 0.270871, 0.175387, 0.358471, 0.424067, 0.41367, 0.390628, 0.317428, 0.147575, -0.137401, -0.380098, -0.133447, 0.187492, 0.312616, 0.276728, -0.016088, -0.711699, -0.76893, -0.743505, -0.732889, -0.682529, -0.636688, -0.600197, -0.558185, -0.453329, -0.288523, -0.009475, 0.812593, -0.652754, -0.095828, 0.511941, 0.619371, 0.357688, 0.286426, 0.241261, 0.148939, 0.043528, -0.040178, -0.259254, -0.20973, 0.569177, 0.525871, 0.691313, 0.694108, 0.560364, 0.291383, 0.350224, 0.452697, 0.147044, -0.222906, -0.509735, -0.625219, -0.646327, -0.79047, -0.776519, -0.751653, -0.804184, -0.92863, -0.947873, -0.82619, -0.787203, -0.748273, -0.740743, -0.688792, -0.416969, -0.118898, 0.165097, 0.093885, null, null, -0.350595, -0.694862, -0.509714, -0.394853, -0.365546, -0.347183, -0.449712, -0.508621, -0.460046, -0.330936, -0.145473, -0.152603, -0.049777, -0.11918, -0.031459, 0.219744, 0.312527, 0.303462, 0.064465, -0.340123, -0.403262, -0.434885, -0.360481, -0.176522, -0.00737, -0.082443], "fedfunds_vs_delinquency": [null, null, null, null, null, null, null, null, null, null, null, 0.194357, 0.553424, 0.699198, 0.696791, 0.587525, 0.443167, 0.283048, 0.136576, 0.060119, 0.202247, -0.14394, -0.276089, -0.24486, -0.350759, -0.568661, -0.561819, -0.520732, -0.583613, -0.51274, 0.098018, 0.287571, 0.385891, 0.341079, 0.712587, 0.847701, 0.877943, 0.872516, 0.857466, 0.860677, 0.816494, 0.819682, 0.778737, 0.763828, 0.733443, 0.771155, 0.760292, 0.791333, 0.822467, 0.891727, 0.888649, 0.896439, 0.874524, 0.872096, 0.82062, 0.538645, -0.105928, -0.621771, -0.342645, -0.524405, -0.357197, -0.228947, -0.733332, -0.854988, -0.901628, -0.915185, -0.913354, -0.860119, -0.780978, -0.665129, -0.502871, -0.370992, -0.215913, 0.0166, -0.637138, -0.323816, 0.359186, 0.555037, 0.459694, 0.184061, 0.082673, -0.062234, -0.119704, -0.176079, -0.274057, -0.312232, -0.22935, -0.247782, 0.081831, 0.289465, 0.402523, 0.270847, 0.474568, 0.665389, 0.653384, 0.713862, 0.738847, 0.751501, 0.731477, 0.749449, 0.796089, 0.830715, 0.86337, 0.871915, 0.907021, 0.978135, 0.988594, 0.988025, 0.978203, 0.96619, 0.94877, 0.864276, 0.781266, 0.666336, null, null, -0.439902, -0.581288, -0.748818, -0.743961, -0.558469, -0.506222, -0.502797, -0.589431, -0.441748, -0.02352, 0.208349, 0.310087, 0.491451, 0.650338, 0.58258, 0.645468, 0.629379, 0.586659, 0.54914, 0.611506, 0.603208, 0.55094, 0.373911, 0.291806, 0.290517, -0.164639]}, "labels": {"FEDFUNDS": "Fed Funds", "UNRATE": "Unemployment", "vix_mean": "VIX", "delinquency_30d_pct": "30d delinquency"}, "bands": [{"regime": "hiking", "start": "2016-01-01", "end": "2016-04-01"}, {"regime": "hiking", "start": "2016-12-01", "end": "2017-10-01"}, {"regime": "hiking", "start": "2017-12-01", "end": "2019-04-01"}, {"regime": "cutting", "start": "2019-08-01", "end": "2020-02-01"}, {"regime": "cutting", "start": "2020-03-01", "end": "2020-07-01"}, {"regime": "hiking", "start": "2022-03-01", "end": "2023-11-01"}, {"regime": "cutting", "start": "2024-09-01", "end": "2025-04-01"}, {"regime": "cutting", "start": "2025-09-01", "end": "2026-03-01"}, {"regime": "hiking", "start": "2026-09-01", "end": "2026-11-01"}], "lags": [0, 3, 6, 9, 12], "univariate": [{"lag_months": 0, "UNRATE": -0.429552, "vix_mean": -0.207232, "delinquency_30d_pct": 0.703127}, {"lag_months": 3, "UNRATE": -0.313303, "vix_mean": -0.188448, "delinquency_30d_pct": 0.817754}, {"lag_months": 6, "UNRATE": -0.214157, "vix_mean": -0.152289, "delinquency_30d_pct": 0.891843}, {"lag_months": 9, "UNRATE": -0.108343, "vix_mean": -0.079438, "delinquency_30d_pct": 0.919468}, {"lag_months": 12, "UNRATE": -0.018144, "vix_mean": -0.02132, "delinquency_30d_pct": 0.897422}], "ols": [{"lag_months": 0, "r_squared": 0.83709}, {"lag_months": 3, "r_squared": 0.935644}, {"lag_months": 6, "r_squared": 0.989536}, {"lag_months": 9, "r_squared": 0.958746}, {"lag_months": 12, "r_squared": 0.867361}], "best": {"univariate_by_abs_correlation": {"UNRATE": 0, "vix_mean": 0, "delinquency_30d_pct": 9}, "multivariate_by_r_squared": 6}}</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('chart-data').textContent);
+  if (!window.Plotly) {
+    ['timeseries', 'lag', 'rolling'].forEach(function (id) {
+      var el = document.getElementById(id);
+      el.className = 'chart-error';
+      el.textContent = 'Chart unavailable: Plotly.js could not be loaded from its CDN.';
+    });
+    return;
+  }
+  var colors = { FEDFUNDS: '#0F172A', UNRATE: '#0891B2', vix_mean: '#D97706', delinquency_30d_pct: '#BE123C' };
+  var config = { responsive: true, displaylogo: false };
+  var font = { family: 'system-ui, "Segoe UI", Arial, sans-serif', size: 12, color: '#1E293B' };
+  var grid = '#E2E8F0';
+
+  function line(key, name, y, extra) {
+    return Object.assign({ x: data.dates, y: y, name: name, type: 'scatter', mode: 'lines',
+      line: { color: colors[key], width: 2 } }, extra || {});
+  }
+
+  var percentKeys = ['FEDFUNDS', 'UNRATE', 'delinquency_30d_pct'];
+  var traces = Object.keys(data.labels).map(function (key) {
+    var isVix = key === 'vix_mean';
+    return line(key, data.labels[key] + (isVix ? ' (right)' : ' %'), data.series[key], {
+      yaxis: isVix ? 'y2' : 'y',
+      line: { color: colors[key], width: key === 'delinquency_30d_pct' ? 3.5 : 2, dash: isVix ? 'dot' : 'solid' },
+      hovertemplate: isVix ? '%{y:.1f}' : '%{y:.2f}%'
+    });
+  });
+  var shapes = data.bands.map(function (band) {
+    return { type: 'rect', xref: 'x', yref: 'paper', x0: band.start, x1: band.end, y0: 0, y1: 1,
+      line: { width: 0 }, layer: 'below',
+      fillcolor: band.regime === 'hiking' ? 'rgba(220,38,38,0.10)' : 'rgba(37,99,235,0.10)' };
+  });
+
+  var chart = document.getElementById('timeseries');
+  Plotly.newPlot(chart, traces, {
+    font: font, shapes: shapes, hovermode: 'x unified', paper_bgcolor: '#fff', plot_bgcolor: '#fff',
+    margin: { l: 55, r: 55, t: 50, b: 40 },
+    legend: { orientation: 'h', x: 1, xanchor: 'right', y: 1.13 },
+    xaxis: { type: 'date', gridcolor: grid, hoverformat: '%b %Y',
+      rangeselector: { x: 0, y: 1.06, buttons: [
+        { count: 3, label: '3Y', step: 'year', stepmode: 'backward' },
+        { count: 5, label: '5Y', step: 'year', stepmode: 'backward' },
+        { step: 'all', label: 'All' } ] } },
+    yaxis: { title: { text: 'Percent' }, gridcolor: grid, rangemode: 'tozero' },
+    yaxis2: { title: { text: 'VIX index' }, overlaying: 'y', side: 'right', showgrid: false, rangemode: 'tozero' }
+  }, config).then(function () {
+    // Plotly keeps the full-history y range on x zoom, so refit it to the visible window.
+    function visibleMax(keys, start, end) {
+      var max = 0;
+      keys.forEach(function (key) {
+        data.series[key].forEach(function (value, i) {
+          var t = Date.parse(data.dates[i]);
+          if (value !== null && t >= start && t <= end && value > max) { max = value; }
+        });
+      });
+      return max;
+    }
+    chart.on('plotly_relayout', function (event) {
+      var changed = Object.keys(event).some(function (k) { return k.indexOf('xaxis.') === 0; });
+      if (!changed) { return; }
+      if (event['xaxis.autorange']) {
+        Plotly.relayout(chart, { 'yaxis.autorange': true, 'yaxis2.autorange': true });
+        return;
+      }
+      var range = chart.layout.xaxis.range.map(function (d) { return Date.parse(String(d).slice(0, 10)); });
+      var left = visibleMax(percentKeys, range[0], range[1]);
+      var right = visibleMax(['vix_mean'], range[0], range[1]);
+      if (left && right) {
+        Plotly.relayout(chart, { 'yaxis.range': [0, left * 1.08], 'yaxis2.range': [0, right * 1.08] });
+      }
+    });
+  });
+
+  var lagLabels = data.lags.map(function (l) { return l + 'M'; });
+  var lagTraces = ['UNRATE', 'vix_mean', 'delinquency_30d_pct'].map(function (key) {
+    return { x: lagLabels, y: data.univariate.map(function (r) { return r[key]; }),
+      name: 'r: ' + data.labels[key], type: 'scatter', mode: 'lines+markers',
+      line: { color: colors[key], width: 2 }, marker: { size: 7 }, hovertemplate: '%{y:.3f}' };
+  });
+  var r2 = data.ols.map(function (r) { return r.r_squared; });
+  lagTraces.push({ x: lagLabels, y: r2, name: 'OLS R²', type: 'scatter', mode: 'lines+markers',
+    xaxis: 'x', yaxis: 'y2', line: { color: '#4F46E5', width: 3 },
+    marker: { size: data.lags.map(function (l) { return l === data.best.multivariate_by_r_squared ? 15 : 8; }),
+      symbol: data.lags.map(function (l) { return l === data.best.multivariate_by_r_squared ? 'star' : 'circle'; }) },
+    hovertemplate: '%{y:.3f}' });
+
+  var bestR2Lag = data.best.multivariate_by_r_squared;
+  var rawLag = data.best.univariate_by_abs_correlation.delinquency_30d_pct;
+  var rawValue = data.univariate[data.lags.indexOf(rawLag)].delinquency_30d_pct;
+  var bestR2 = r2[data.lags.indexOf(bestR2Lag)];
+  var validR2 = r2.filter(function (v) { return v !== null; });
+  var r2Floor = Math.max(0, Math.floor((Math.min.apply(null, validR2) - 0.03) * 20) / 20);
+
+  Plotly.newPlot('lag', lagTraces, {
+    font: font, hovermode: 'x unified', paper_bgcolor: '#fff', plot_bgcolor: '#fff',
+    margin: { l: 60, r: 20, t: 45, b: 55 },
+    legend: { orientation: 'h', y: 1.1 },
+    xaxis: { anchor: 'y2', type: 'category', title: { text: 'FEDFUNDS lag', standoff: 10 } },
+    yaxis: { domain: [0.46, 1], title: { text: 'Pearson r' }, gridcolor: grid, range: [-1, 1.25] },
+    yaxis2: { domain: [0, 0.36], title: { text: 'R² (axis truncated)' }, gridcolor: grid, range: [r2Floor, 1.04] },
+    annotations: [
+      { x: rawLag + 'M', y: rawValue, yref: 'y', text: 'Raw r peak: ' + rawLag + 'M', ax: 0, ay: -28 },
+      { x: bestR2Lag + 'M', y: bestR2, yref: 'y2', text: '<b>R² peak: ' + bestR2Lag + 'M</b>', ax: 55, ay: 20 }
+    ]
+  }, config);
+
+  var rolling = [
+    ['fedfunds_vs_unrate', 'UNRATE'], ['fedfunds_vs_vix', 'vix_mean'],
+    ['fedfunds_vs_delinquency', 'delinquency_30d_pct']
+  ].map(function (pair) {
+    return line(pair[1], 'vs ' + data.labels[pair[1]], data.series[pair[0]], { hovertemplate: '%{y:.2f}' });
+  });
+  var firstValid = data.series.fedfunds_vs_unrate.findIndex(function (v) { return v !== null; });
+  Plotly.newPlot('rolling', rolling, {
+    font: font, shapes: shapes, hovermode: 'x unified', paper_bgcolor: '#fff', plot_bgcolor: '#fff',
+    margin: { l: 55, r: 20, t: 20, b: 40 },
+    legend: { orientation: 'h', y: -0.12 },
+    xaxis: { type: 'date', gridcolor: grid, hoverformat: '%b %Y',
+      range: [data.dates[Math.max(firstValid, 0)], data.dates[data.dates.length - 1]] },
+    yaxis: { title: { text: 'Correlation with Fed Funds' }, range: [-1.05, 1.05], gridcolor: grid,
+      zeroline: true, zerolinecolor: '#94A3B8' }
+  }, config);
+})();
+</script>
+</body>
+</html>

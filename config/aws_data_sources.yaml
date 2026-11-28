@@ -1,0 +1,27 @@
+# Maps local demo paths to FinTechCo's production AWS data layer.
+# This file is a mapping only: Phase 1 makes no AWS calls and holds no credentials.
+# Local paths are relative to the repository root.
+
+region: us-east-1
+
+data_sources:
+  fred_raw:
+    description: Raw FRED macroeconomic API responses.
+    s3_uri: s3://fintechco-risk-raw-us-east-1/macro/fred/
+    local_path: data/cache/
+
+  credit_portfolio:
+    description: >-
+      Monthly credit portfolio metrics, exported from Redshift and used by
+      SageMaker credit-scoring models. The local copy is synthetic demo data.
+    s3_uri: s3://fintechco-risk-curated-us-east-1/portfolio/credit_portfolio_monthly.csv
+    local_path: data/internal/credit_portfolio_monthly.csv
+    upstream_system: Redshift
+    consumers:
+      - SageMaker credit-scoring models
+
+  exec_dashboards:
+    description: Executive macro-risk briefings, served internally via CloudFront.
+    s3_uri: s3://fintechco-exec-briefings-us-east-1/macro-risk/
+    local_path: dashboard/
+    served_via: CloudFront (internal)
