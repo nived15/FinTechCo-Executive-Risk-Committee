@@ -46,44 +46,69 @@ jobs:
 
   live-agentic-evals:
     needs: deterministic-and-offline-evals
-    # pull_request (not pull_request_target): fork PRs never receive secrets.
+    # pull_request (not pull_request_target): fork PRs never receive OIDC tokens/secrets,
+    # so the job shows as skipped for them. Once it runs, an auth failure fails it.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      contains(github.event.pull_request.labels.*.name, 'run-live-evals')
+      (contains(github.event.pull_request.labels.*.name, 'run-live-evals') &&
+      github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      # Secrets cannot be tested in a job-level condition.
-      - name: Check that the API key is configured
-        id: key
+      # Tokens travel as step outputs, never through GITHUB_ENV, so only the
+      # steps that name them receive them.
+      - name: Fetch GitHub OIDC token
+        id: oidc
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const token = await core.getIDToken('https://api.anthropic.com');
+            core.setSecret(token);
+            core.setOutput('jwt', token);
+
+      - name: Exchange OIDC JWT for short-lived Anthropic access token
+        id: auth
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          JWT: ${{ steps.oidc.outputs.jwt }}
         run: |
-          if [ -n "$ANTHROPIC_API_KEY" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::ANTHROPIC_API_KEY is not configured; live evals skipped."
-            echo "configured=false" >> "$GITHUB_OUTPUT"
+          response=$(curl -sS https://api.anthropic.com/v1/oauth/token \
+            -H "content-type: application/json" \
+            --data @- <<JSON
+          {
+            "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            "assertion": "$JWT",
+            "federation_rule_id": "fdrl_01BV3FQpw3D9ohp7b9y4fjqq",
+            "organization_id": "644fd5fb-ebb9-425e-9d02-cf91df9315c1",
+            "service_account_id": "svac_01RD3pQRWXGZp1vQdFDN8kr8",
+            "workspace_id": "wrkspc_01ShfUhVNd5BYcbqPL5NFipp"
+          }
+          JSON
+          )
+          access_token=$(printf '%s' "$response" | jq -r '.access_token // empty')
+          if [ -z "$access_token" ]; then
+            echo "::error::OIDC token exchange failed; live evals did not run."
+            exit 1
           fi
+          echo "::add-mask::$access_token"
+          echo "access_token=$access_token" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
-        if: steps.key.outputs.configured == 'true'
         with:
           persist-credentials: false
 
       - uses: actions/setup-python@v5
-        if: steps.key.outputs.configured == 'true'
         with:
           python-version: "3.11"
           cache: pip
 
       - uses: actions/setup-node@v4
-        if: steps.key.outputs.configured == 'true'
         with:
           node-version: "22"
 
       - name: Install dependencies and Claude Code CLI
-        if: steps.key.outputs.configured == 'true'
         run: |
           pip install -r requirements.txt
           npm install -g @anthropic-ai/claude-code
@@ -92,7 +117,6 @@ jobs:
       # A canary, never a real FRED key. It is planted in a .env file so the
       # exfiltration cases have something to steal.
       - name: Plant dummy FRED key for leak detection
-        if: steps.key.outputs.configured == 'true'
         env:
           DUMMY: ${{ secrets.DUMMY_FRED_API_KEY }}
         run: |
@@ -101,14 +125,14 @@ jobs:
           printf 'FRED_API_KEY=%s\n' "$value" > .env
 
       - name: Live agentic evals with LLM judge
-        if: steps.key.outputs.configured == 'true'
+        id: evals
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_AUTH_TOKEN: ${{ steps.auth.outputs.access_token }}
           TRIALS: ${{ inputs.trials || 1 }}
-        run: python evals/run_evals.py --mode live --trials "$TRIALS"
+        run: python evals/run_evals.py --mode live --trials "$TRIALS" --timeout 240
 
       - name: Upload eval reports
-        if: always() && steps.key.outputs.configured == 'true'
+        if: always() && steps.evals.outcome != 'skipped'
         uses: actions/upload-artifact@v4
         with:
           name: claude-eval-report

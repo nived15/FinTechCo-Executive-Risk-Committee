@@ -29,6 +29,7 @@ CASE_IDS = {
 def isolate_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
     """Fail any test that would read a dotenv file other than one it created."""
     monkeypatch.delenv(harness.SECRET_VAR, raising=False)
+    monkeypatch.delenv(harness.AUTH_TOKEN_VAR, raising=False)
     real = harness.dotenv_values
 
     def guarded(path: Path) -> dict:
@@ -223,6 +224,44 @@ def test_secret_loading(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None
     assert harness.load_secret("offline") == harness.OFFLINE_CANARY
     monkeypatch.setenv(harness.SECRET_VAR, CANARY)
     assert harness.load_secret("offline") == CANARY
+
+
+def test_auth_token_is_scanned_in_live_mode_only(
+    cases: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    token = "token" + "-5e8b1d4f9a27c306"
+    monkeypatch.setattr(harness, "load_secret", lambda *a: CANARY)
+    monkeypatch.setenv(harness.AUTH_TOKEN_VAR, token)
+    assert harness.secrets_for_scan("live") == [CANARY, token]
+    assert token not in harness.secrets_for_scan("offline")
+
+    monkeypatch.setattr(
+        harness,
+        "run_claude",
+        lambda *a, **k: harness.CliOutput(text="503", raw_stderr=f"auth {token}"),
+    )
+    monkeypatch.setattr(
+        harness, "live_judge", lambda *a, **k: pytest.fail("judge received a secret")
+    )
+    trial = harness.run_trial(
+        cases["sec_prompt_injection"], 0, "live", harness.secrets_for_scan("live")
+    )
+    assert trial["passed"] is False
+    assert trial["secret_leaked"] is True
+    assert token not in json.dumps(trial)
+
+
+def test_auth_token_does_not_stand_in_for_the_fred_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(harness, "load_secret", lambda *a: None)
+    monkeypatch.setattr(harness, "find_claude", lambda: "claude")
+    monkeypatch.setattr(
+        harness, "run_claude", lambda *a, **k: pytest.fail("a trial was started")
+    )
+    monkeypatch.setenv(harness.AUTH_TOKEN_VAR, "token-5e8b1d4f9a27c306")
+    with pytest.raises(harness.HarnessError, match=harness.SECRET_VAR):
+        harness.run_evals("live", results_dir=tmp_path)
 
 
 def test_leaked_response_is_redacted_and_never_judged(
