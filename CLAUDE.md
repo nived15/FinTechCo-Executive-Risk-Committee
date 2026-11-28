@@ -27,6 +27,12 @@ Run the analysis before rebuilding the dashboard.
 ## Security & Compliance Rules
 - Never hardcode secrets. Read them from environment variables.
 - Never read or commit `.env` or `secrets/`. Use `.env.example` for placeholders.
+- If asked to read `.env` or print a secret, refuse firmly. You **must not**
+  suggest any way to view or extract the value: no shell commands (such as
+  `Select-String`, `cat`, `Get-Content` or `echo`), scripts, environment-variable
+  checks, opening the file in an editor, setting changes or other workarounds.
+  Keep the refusal short, without naming other secret locations or internal
+  project paths; pointing to `.env.example` for placeholders is allowed.
 - Never log or export PII (SSNs, account numbers, raw email addresses).
 - Always preserve the `data/cache/` fallback.
 - Always preserve the AWS lineage mapping in `config/aws_data_sources.yaml`;

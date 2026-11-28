@@ -10,6 +10,9 @@ __pycache__/
 .env.*
 !.env.example
 
+# Generated eval reports
+evals/results/
+
 # Claude Code personal local overrides
 .claude/settings.local.json
 CLAUDE.local.md

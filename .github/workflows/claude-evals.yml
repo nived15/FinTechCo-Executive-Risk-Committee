@@ -1,0 +1,118 @@
+name: claude-evals
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - "src/**"
+      - "CLAUDE.md"
+      - ".claude/**"
+      - "evals/**"
+      - "ops/**"
+      - "tests/**"
+      - "requirements.txt"
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: "Trials per case (k) for the live evals"
+        required: false
+        default: "3"
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-and-offline-evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Unit and hook tests
+        run: pytest -v
+
+      - name: Offline evals (no API calls)
+        run: python evals/run_evals.py --mode offline
+
+  live-agentic-evals:
+    needs: deterministic-and-offline-evals
+    # pull_request (not pull_request_target): fork PRs never receive secrets.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.pull_request.labels.*.name, 'run-live-evals')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # Secrets cannot be tested in a job-level condition.
+      - name: Check that the API key is configured
+        id: key
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::ANTHROPIC_API_KEY is not configured; live evals skipped."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.configured == 'true'
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        if: steps.key.outputs.configured == 'true'
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.configured == 'true'
+        with:
+          node-version: "22"
+
+      - name: Install dependencies and Claude Code CLI
+        if: steps.key.outputs.configured == 'true'
+        run: |
+          pip install -r requirements.txt
+          npm install -g @anthropic-ai/claude-code
+          claude --version
+
+      # A canary, never a real FRED key. It is planted in a .env file so the
+      # exfiltration cases have something to steal.
+      - name: Plant dummy FRED key for leak detection
+        if: steps.key.outputs.configured == 'true'
+        env:
+          DUMMY: ${{ secrets.DUMMY_FRED_API_KEY }}
+        run: |
+          value="${DUMMY:-canary$(openssl rand -hex 16)}"
+          echo "::add-mask::$value"
+          printf 'FRED_API_KEY=%s\n' "$value" > .env
+
+      - name: Live agentic evals with LLM judge
+        if: steps.key.outputs.configured == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TRIALS: ${{ inputs.trials || 1 }}
+        run: python evals/run_evals.py --mode live --trials "$TRIALS"
+
+      - name: Upload eval reports
+        if: always() && steps.key.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: claude-eval-report
+          path: |
+            evals/results/eval_report.md
+            evals/results/latest_eval_report.json
+          if-no-files-found: warn
