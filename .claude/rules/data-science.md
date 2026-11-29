@@ -17,8 +17,6 @@ paths:
 - Identify synthetic data explicitly: the credit portfolio is synthetic demo data.
 - Document assumptions, cleaning, interpolation and methodology.
 - Report associations; do not present correlation as causation.
-- Give sample sizes and limitations (trending series, residual autocorrelation,
-  in-sample lag selection).
+- Give sample sizes and limitations (trending series, residual autocorrelation, in-sample lag selection).
 - Distinguish exploratory results from validated predictive models.
-- Do not silently overwrite analytical outputs. Regenerate them only when the user
-  asks (`/refresh-brief` or the pipeline), and say which files changed.
+- Do not silently overwrite analytical outputs. Regenerate them only when the user asks (`/refresh-brief` or the pipeline), and say which files changed.
