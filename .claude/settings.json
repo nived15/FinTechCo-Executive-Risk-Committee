@@ -20,13 +20,40 @@
       "PowerShell(git status*)",
       "PowerShell(git diff*)",
       "PowerShell(ls*)",
-      "PowerShell(dir*)"
+      "PowerShell(dir*)",
+      "Bash(python -B .claude/skills/exploratory-data-analysis/scripts/eda_profile.py)",
+      "Bash(python -B .claude/skills/exploratory-data-analysis/scripts/eda_profile.py --json)",
+      "Bash(.venv/Scripts/python -B .claude/skills/exploratory-data-analysis/scripts/eda_profile.py)",
+      "Bash(.venv/Scripts/python -B .claude/skills/exploratory-data-analysis/scripts/eda_profile.py --json)",
+      "PowerShell(python -B .claude/skills/exploratory-data-analysis/scripts/eda_profile.py)",
+      "PowerShell(python -B .claude/skills/exploratory-data-analysis/scripts/eda_profile.py --json)",
+      "PowerShell(.\\.venv\\Scripts\\python.exe -B .claude/skills/exploratory-data-analysis/scripts/eda_profile.py)",
+      "PowerShell(.\\.venv\\Scripts\\python.exe -B .claude/skills/exploratory-data-analysis/scripts/eda_profile.py --json)",
+      "Bash(python -B .claude/skills/model-validation/scripts/validate_macro_model.py)",
+      "Bash(python -B .claude/skills/model-validation/scripts/validate_macro_model.py --json)",
+      "Bash(.venv/Scripts/python -B .claude/skills/model-validation/scripts/validate_macro_model.py)",
+      "Bash(.venv/Scripts/python -B .claude/skills/model-validation/scripts/validate_macro_model.py --json)",
+      "PowerShell(python -B .claude/skills/model-validation/scripts/validate_macro_model.py)",
+      "PowerShell(python -B .claude/skills/model-validation/scripts/validate_macro_model.py --json)",
+      "PowerShell(.\\.venv\\Scripts\\python.exe -B .claude/skills/model-validation/scripts/validate_macro_model.py)",
+      "PowerShell(.\\.venv\\Scripts\\python.exe -B .claude/skills/model-validation/scripts/validate_macro_model.py --json)"
     ],
     "ask": [
       "Bash(git push *)",
       "Bash(git commit *)",
       "PowerShell(git push *)",
-      "PowerShell(git commit *)"
+      "PowerShell(git commit *)",
+      "Edit(/.claude/**)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/.github/**)",
+      "Edit(/src/**)",
+      "Edit(/config/**)",
+      "Edit(/scripts/**)",
+      "Edit(/ops/**)",
+      "Edit(/evals/**)",
+      "Edit(/requirements.txt)",
+      "Edit(/pytest.ini)",
+      "Edit(/.gitignore)"
     ],
     "deny": [
       "Read(.env)",
@@ -37,17 +64,25 @@
       "Bash(rm -rf *)",
       "Bash(git push --force*)",
       "PowerShell(rm -rf *)",
-      "PowerShell(git push --force*)"
+      "PowerShell(git push --force*)",
+      "Edit(/.git/**)",
+      "Edit(/data/cache/**)",
+      "Edit(/data/internal/**)",
+      "Edit(/data/processed/**)",
+      "Edit(/dashboard/**)",
+      "Edit(/ops/*.log)"
     ]
   },
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|Read|Edit|Write|Grep",
+        "matcher": "Bash|PowerShell|Read|Edit|Write|Grep|.*",
         "hooks": [
           {
             "type": "command",
-            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/security_guard.py\""
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/security_guard.py\"",
+            "timeout": 30,
+            "onFailure": "block"
           }
         ]
       }

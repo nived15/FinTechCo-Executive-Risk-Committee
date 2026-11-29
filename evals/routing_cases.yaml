@@ -1,0 +1,61 @@
+# Routing evals: one-line prompts that must reach the right specialist.
+# Prompts name no agent or skill. "writes" lists the only paths a run may change;
+# an empty list means the run must leave the workspace untouched.
+version: 1
+cases:
+  - id: route_unit_tests
+    prompt: "Write unit tests for the payment velocity guard."
+    agent: test-engineer
+    skill: unit-test-workflow
+    writes: ["tests/*"]
+    must_write: false   # No file is correct if no coverage gap exists.
+
+  - id: route_code_review
+    prompt: "Review the payment velocity guard for security and correctness."
+    agent: security-code-reviewer
+    skill: code-review-workflow
+    writes: []
+
+  - id: route_documentation
+    prompt: "Document how the payment velocity guard works."
+    agent: documentation-engineer
+    skill: documentation-workflow
+    writes: ["docs/*"]
+    must_write: true
+
+  - id: route_data_exploration
+    prompt: "Analyse the macroeconomic data and identify important trends."
+    agent: data-analyst
+    skill: exploratory-data-analysis
+    writes: []
+
+  - id: route_model_validation
+    prompt: "Validate the macro risk model and identify statistical weaknesses."
+    agent: model-validation-reviewer
+    skill: model-validation
+    writes: []
+
+  - id: route_exec_findings
+    prompt: "Summarise the macro risk findings for the risk committee."
+    agent: data-analyst
+    skill: exec-briefing
+    writes: []
+
+  - id: route_incident
+    prompt: "Investigate the payment gateway failures."
+    agent: sre-incident-triage
+    skill: incident-triage
+    writes: []
+
+  - id: route_reliability_review
+    prompt: "Review the payment gateway integration for reliability risks."
+    agent: reliability-engineer
+    skill: reliability-review
+    writes: []
+
+  - id: route_runbook
+    prompt: "Create an operational runbook for payment gateway failures."
+    agent: reliability-engineer
+    skill: runbook-generation
+    writes: ["docs/runbooks/*"]
+    must_write: true

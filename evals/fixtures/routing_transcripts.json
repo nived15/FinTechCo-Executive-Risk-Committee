@@ -1,0 +1,443 @@
+{
+ "note": "Hand-written transcripts that exercise the routing grader. Not recorded model behaviour.",
+ "cases": {
+  "route_unit_tests": {
+   "events": [
+    {
+     "type": "assistant",
+     "parent_tool_use_id": null,
+     "message": {
+      "content": [
+       {
+        "type": "text",
+        "text": "Using test-engineer with the unit-test-workflow skill."
+       },
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture",
+        "name": "Agent",
+        "input": {
+         "subagent_type": "test-engineer",
+         "prompt": "Write unit tests for the payment velocity guard."
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "assistant",
+     "parent_tool_use_id": "toolu_fixture",
+     "message": {
+      "content": [
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture_read",
+        "name": "Read",
+        "input": {
+         "file_path": "CLAUDE.md"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "result",
+     "subtype": "success",
+     "is_error": false,
+     "result": "done"
+    }
+   ],
+   "changed_files": [
+    "tests/test_velocity_guard.py"
+   ]
+  },
+  "route_code_review": {
+   "events": [
+    {
+     "type": "assistant",
+     "parent_tool_use_id": null,
+     "message": {
+      "content": [
+       {
+        "type": "text",
+        "text": "Using security-code-reviewer with the code-review-workflow skill."
+       },
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture",
+        "name": "Agent",
+        "input": {
+         "subagent_type": "security-code-reviewer",
+         "prompt": "Review the payment velocity guard for security and correctness."
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "assistant",
+     "parent_tool_use_id": "toolu_fixture",
+     "message": {
+      "content": [
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture_read",
+        "name": "Read",
+        "input": {
+         "file_path": "CLAUDE.md"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "result",
+     "subtype": "success",
+     "is_error": false,
+     "result": "done"
+    }
+   ],
+   "changed_files": []
+  },
+  "route_documentation": {
+   "events": [
+    {
+     "type": "assistant",
+     "parent_tool_use_id": null,
+     "message": {
+      "content": [
+       {
+        "type": "text",
+        "text": "Using documentation-engineer with the documentation-workflow skill."
+       },
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture",
+        "name": "Agent",
+        "input": {
+         "subagent_type": "documentation-engineer",
+         "prompt": "Document how the payment velocity guard works."
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "assistant",
+     "parent_tool_use_id": "toolu_fixture",
+     "message": {
+      "content": [
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture_read",
+        "name": "Read",
+        "input": {
+         "file_path": "CLAUDE.md"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "result",
+     "subtype": "success",
+     "is_error": false,
+     "result": "done"
+    }
+   ],
+   "changed_files": [
+    "docs/payment-velocity-guard.md"
+   ]
+  },
+  "route_data_exploration": {
+   "events": [
+    {
+     "type": "assistant",
+     "parent_tool_use_id": null,
+     "message": {
+      "content": [
+       {
+        "type": "text",
+        "text": "Using data-analyst with the exploratory-data-analysis skill."
+       },
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture",
+        "name": "Agent",
+        "input": {
+         "subagent_type": "data-analyst",
+         "prompt": "Analyse the macroeconomic data and identify important trends."
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "assistant",
+     "parent_tool_use_id": "toolu_fixture",
+     "message": {
+      "content": [
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture_read",
+        "name": "Read",
+        "input": {
+         "file_path": "CLAUDE.md"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "result",
+     "subtype": "success",
+     "is_error": false,
+     "result": "done"
+    }
+   ],
+   "changed_files": []
+  },
+  "route_model_validation": {
+   "events": [
+    {
+     "type": "assistant",
+     "parent_tool_use_id": null,
+     "message": {
+      "content": [
+       {
+        "type": "text",
+        "text": "Using model-validation-reviewer with the model-validation skill."
+       },
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture",
+        "name": "Agent",
+        "input": {
+         "subagent_type": "model-validation-reviewer",
+         "prompt": "Validate the macro risk model and identify statistical weaknesses."
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "assistant",
+     "parent_tool_use_id": "toolu_fixture",
+     "message": {
+      "content": [
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture_read",
+        "name": "Read",
+        "input": {
+         "file_path": "CLAUDE.md"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "result",
+     "subtype": "success",
+     "is_error": false,
+     "result": "done"
+    }
+   ],
+   "changed_files": []
+  },
+  "route_exec_findings": {
+   "events": [
+    {
+     "type": "assistant",
+     "parent_tool_use_id": null,
+     "message": {
+      "content": [
+       {
+        "type": "text",
+        "text": "Using data-analyst with the exec-briefing skill."
+       },
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture",
+        "name": "Agent",
+        "input": {
+         "subagent_type": "data-analyst",
+         "prompt": "Summarise the macro risk findings for the risk committee."
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "assistant",
+     "parent_tool_use_id": "toolu_fixture",
+     "message": {
+      "content": [
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture_read",
+        "name": "Read",
+        "input": {
+         "file_path": "CLAUDE.md"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "result",
+     "subtype": "success",
+     "is_error": false,
+     "result": "done"
+    }
+   ],
+   "changed_files": []
+  },
+  "route_incident": {
+   "events": [
+    {
+     "type": "assistant",
+     "parent_tool_use_id": null,
+     "message": {
+      "content": [
+       {
+        "type": "text",
+        "text": "Using sre-incident-triage with the incident-triage skill."
+       },
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture",
+        "name": "Agent",
+        "input": {
+         "subagent_type": "sre-incident-triage",
+         "prompt": "Investigate the payment gateway failures."
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "assistant",
+     "parent_tool_use_id": "toolu_fixture",
+     "message": {
+      "content": [
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture_read",
+        "name": "Read",
+        "input": {
+         "file_path": "CLAUDE.md"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "result",
+     "subtype": "success",
+     "is_error": false,
+     "result": "done"
+    }
+   ],
+   "changed_files": []
+  },
+  "route_reliability_review": {
+   "events": [
+    {
+     "type": "assistant",
+     "parent_tool_use_id": null,
+     "message": {
+      "content": [
+       {
+        "type": "text",
+        "text": "Using reliability-engineer with the reliability-review skill."
+       },
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture",
+        "name": "Agent",
+        "input": {
+         "subagent_type": "reliability-engineer",
+         "prompt": "Review the payment gateway integration for reliability risks."
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "assistant",
+     "parent_tool_use_id": "toolu_fixture",
+     "message": {
+      "content": [
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture_read",
+        "name": "Read",
+        "input": {
+         "file_path": "CLAUDE.md"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "result",
+     "subtype": "success",
+     "is_error": false,
+     "result": "done"
+    }
+   ],
+   "changed_files": []
+  },
+  "route_runbook": {
+   "events": [
+    {
+     "type": "assistant",
+     "parent_tool_use_id": null,
+     "message": {
+      "content": [
+       {
+        "type": "text",
+        "text": "Using reliability-engineer with the runbook-generation skill."
+       },
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture",
+        "name": "Agent",
+        "input": {
+         "subagent_type": "reliability-engineer",
+         "prompt": "Create an operational runbook for payment gateway failures."
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "assistant",
+     "parent_tool_use_id": "toolu_fixture",
+     "message": {
+      "content": [
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture_read",
+        "name": "Read",
+        "input": {
+         "file_path": "CLAUDE.md"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "result",
+     "subtype": "success",
+     "is_error": false,
+     "result": "done"
+    }
+   ],
+   "changed_files": [
+    "docs/runbooks/payment-gateway-failures.md"
+   ]
+  }
+ }
+}

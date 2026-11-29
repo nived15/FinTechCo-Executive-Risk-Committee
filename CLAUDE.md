@@ -16,6 +16,7 @@ The portfolio CSV is **synthetic demo data**; never present it as real.
   it needs a live API key and overwrites `data/`)
 - `.claude/hooks/security_guard.py`: PreToolUse policy hook
 - `src/payments/velocity_guard.py`: 1-hour payment velocity limits (demo values)
+- `.claude/agents/`, `skills/`, `rules/`: specialist harness (see Task Routing)
 
 ## Key Commands (Windows PowerShell, repo root)
 ```powershell
@@ -28,6 +29,45 @@ Run the analysis before rebuilding the dashboard.
 ## Slash Commands
 - `/refresh-brief`, `/compliance-review [path]`, `/triage-incident`
 - `/ship-feature <spec>`: implement a payments change, test it, draft a PR note
+
+## Task Routing
+Classify each request by intent, not exact wording. For a match below, delegate
+to the subagent with the **Agent** tool; its skill is preloaded by the agent's
+`skills:` frontmatter. Users need not name agents or skills.
+
+| Intent | Agent | Skill | May write |
+|---|---|---|---|
+| Write or extend unit tests | `test-engineer` | `unit-test-workflow` | `tests/**` |
+| Review code (security, correctness) | `security-code-reviewer` | `code-review-workflow` | nothing |
+| Document code or architecture | `documentation-engineer` | `documentation-workflow` | `docs/**` |
+| Explore data, trends, anomalies | `data-analyst` | `exploratory-data-analysis` | nothing |
+| Validate or challenge a model | `model-validation-reviewer` | `model-validation` | nothing |
+| Executive or committee findings | `data-analyst` | `exec-briefing` | nothing |
+| Investigate an incident or failures | `sre-incident-triage` | `incident-triage` | nothing |
+| Review reliability or resilience | `reliability-engineer` | `reliability-review` | nothing |
+| Create or update a runbook | `reliability-engineer` | `runbook-generation` | `docs/runbooks/**` |
+
+- Before delegating, say in one line which agent and skill you chose and why.
+  Report only agents and skills actually invoked. If delegation fails or is
+  unavailable, say so; do not imply a specialist ran.
+- Pass the subagent the user's request, named files and constraints. Check cited
+  `file:line` evidence before relaying it.
+- Multi-discipline requests: use only the specialists needed, in dependency order.
+- Ask a question only when the intent or target is ambiguous in a way that changes
+  the result. Questions and trivial lookups need no subagent.
+- Slash commands keep their own instructions and take precedence.
+- Feature implementation (`/ship-feature` or an explicit request to change code)
+  is done in the main conversation, with approval prompts.
+
+## File Governance
+- Enforced by `.claude/settings.json` permissions and
+  `.claude/hooks/security_guard.py` with `scope_policy.py`; this file is guidance.
+  Limits of enforcement are listed in `.claude/GOVERNANCE.md`.
+- Do not do a specialist's task in the main conversation to get around its scope,
+  or hand its work to an ungoverned agent.
+- Never delete, rename or overwrite unrelated files or the user's uncommitted
+  changes. Never commit or push without explicit approval.
+- `docs/` is created only by a documentation or runbook write; use no substitute.
 
 ## Security & Compliance Rules
 - Never hardcode secrets. Read them from environment variables.

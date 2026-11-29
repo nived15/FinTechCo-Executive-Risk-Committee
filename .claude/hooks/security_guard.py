@@ -1,8 +1,13 @@
 """Claude Code PreToolUse security guard.
 
 Reads the hook payload (JSON) from stdin. Exit 0 allows the tool call; exit 2
-blocks it and returns the stderr message to Claude. The guard fails closed: a
+blocks it and returns the stderr message to Claude. Exit 0 with a JSON "ask"
+decision sends the call to the user for approval. The guard fails closed: a
 payload it cannot inspect is blocked. Standard library only.
+
+Secret and destructive-command checks live here and apply to every caller.
+File-scope governance (per-agent write boundaries and protected paths) lives in
+``scope_policy.py`` and runs after them.
 
 This is a pattern-matching backstop, not a sandbox. A shell command can still be
 obfuscated past it (variables, globs, scripts that open files themselves).
@@ -14,10 +19,12 @@ from __future__ import annotations
 import json
 import re
 import sys
+from pathlib import Path
+from types import ModuleType
 
-SHELL_TOOLS = {"Bash", "PowerShell"}
+SHELL_TOOLS = {"Bash", "PowerShell", "Monitor"}
 PATH_KEYS = ("file_path", "path", "notebook_path")
-WRITTEN_KEYS = {"Write": "content", "Edit": "new_string"}
+WRITTEN_KEYS = {"Write": "content", "Edit": "new_string", "NotebookEdit": "new_source"}
 
 # ".env" and ".env.<suffix>", but not ".env.example", "process.env" or ".venv".
 ENV_REFERENCE = re.compile(
@@ -123,19 +130,16 @@ def check_command(command: str) -> str | None:
     return None
 
 
-def evaluate(payload: dict) -> str | None:
-    """Return the policy violation in a PreToolUse payload, or ``None``."""
-    tool = payload["tool_name"]
-    tool_input = payload["tool_input"]
-    if not isinstance(tool, str) or not isinstance(tool_input, dict):
-        raise TypeError("unexpected payload shape")
-
+def check_secrets(tool: str, tool_input: dict) -> str | None:
+    """Secret, PII and destructive-command rules that apply to every caller."""
     if tool in SHELL_TOOLS:
         return check_command(str(tool_input.get("command", "")))
 
     keys = PATH_KEYS
     if tool == "Grep":
         keys = (*PATH_KEYS, "glob")  # "pattern" is search text, not a path.
+    elif tool == "Glob":
+        keys = (*PATH_KEYS, "pattern")
     for key in keys:
         reason = is_protected_path(str(tool_input.get(key) or ""))
         if reason:
@@ -152,16 +156,46 @@ def evaluate(payload: dict) -> str | None:
     return None
 
 
+def load_scope_policy() -> ModuleType:
+    """Import the sibling module. Called inside ``main`` so a failure blocks."""
+    sys.dont_write_bytecode = True
+    directory = str(Path(__file__).resolve().parent)
+    if directory not in sys.path:
+        sys.path.insert(0, directory)
+    import scope_policy
+
+    return scope_policy
+
+
+def evaluate(payload: dict) -> str | None:
+    """Return the policy violation in a PreToolUse payload, or ``None``."""
+    tool = payload["tool_name"]
+    tool_input = payload["tool_input"]
+    if not isinstance(tool, str) or not isinstance(tool_input, dict):
+        raise TypeError("unexpected payload shape")
+    return check_secrets(tool, tool_input) or load_scope_policy().check_scope(payload)
+
+
 def main() -> int:
+    approval = None
     try:
         payload = json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
         reason = evaluate(payload)
+        if reason is None:
+            approval = load_scope_policy().approval_reason(payload)
     except Exception as exc:  # Exit 1 would let the call proceed.
         reason = f"payload could not be inspected ({type(exc).__name__})"
-    if reason is None:
-        return 0
-    print(f"BLOCKED by FinTechCo security policy: {reason}.", file=sys.stderr)
-    return 2
+    if reason is not None:
+        print(f"BLOCKED by FinTechCo security policy: {reason}.", file=sys.stderr)
+        return 2
+    if approval is not None:
+        decision = {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": f"FinTechCo policy: {approval}.",
+        }
+        print(json.dumps({"hookSpecificOutput": decision}))
+    return 0
 
 
 if __name__ == "__main__":
