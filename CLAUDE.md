@@ -15,6 +15,7 @@ The portfolio CSV is **synthetic demo data**; never present it as real.
 - `scripts/setup_demo_data.py`: regenerates cache and portfolio (a human runs it;
   it needs a live API key and overwrites `data/`)
 - `.claude/hooks/security_guard.py`: PreToolUse policy hook
+- `src/payments/velocity_guard.py`: 1-hour payment velocity limits (demo values)
 
 ## Key Commands (Windows PowerShell, repo root)
 ```powershell
@@ -23,6 +24,10 @@ The portfolio CSV is **synthetic demo data**; never present it as real.
 .\.venv\Scripts\python.exe -m pytest -v                 # run the test suite
 ```
 Run the analysis before rebuilding the dashboard.
+
+## Slash Commands
+- `/refresh-brief`, `/compliance-review [path]`, `/triage-incident`
+- `/ship-feature <spec>`: implement a payments change, test it, draft a PR note
 
 ## Security & Compliance Rules
 - Never hardcode secrets. Read them from environment variables.
