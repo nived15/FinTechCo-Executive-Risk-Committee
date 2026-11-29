@@ -46,6 +46,7 @@ class AgentPolicy:
 
     write_dir: str | None = None
     suffixes: tuple[str, ...] = ()
+    excluded_dirs: tuple[str, ...] = ()
     # Restricts new file names and protects tracked test code.
     test_rules: bool = False
     pytest: bool = False
@@ -65,7 +66,9 @@ AGENT_POLICIES: dict[str, AgentPolicy] = {
         write_dir="tests", suffixes=(".py",), test_rules=True, pytest=True
     ),
     "documentation-engineer": AgentPolicy(
-        write_dir="docs", suffixes=(".md", ".mmd", ".txt")
+        write_dir="docs", 
+        suffixes=(".md", ".mmd", ".txt"),
+        excluded_dirs=("docs/runbooks",),
     ),
     "reliability-reviewer": AgentPolicy(),
     "reliability-engineer": AgentPolicy(write_dir="docs/runbooks", suffixes=(".md",)),
@@ -264,6 +267,9 @@ def check_governed_write(agent: str, tool: str, tool_input: dict) -> str | None:
     scope = f"{policy.write_dir}/**"
     if not is_within(path, policy.write_dir):
         return f"{agent} may write only inside {scope}"
+    for excluded_dir in policy.excluded_dirs:
+        if is_within(path, excluded_dir):
+            return f"{agent} may not write inside {excluded_dir}/**"
     if path.suffix.lower() not in policy.suffixes:
         return f"{agent} may write only {', '.join(policy.suffixes)} files in {scope}"
     if path.exists():
