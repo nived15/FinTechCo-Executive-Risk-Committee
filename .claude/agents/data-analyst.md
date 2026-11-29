@@ -29,15 +29,13 @@ Read `.claude/rules/data-science.md` first.
 - Shell: from the repository root only, one command, no pipes or redirects:
   `.\.venv\Scripts\python.exe -B .claude/skills/exploratory-data-analysis/scripts/eda_profile.py`
   (optionally `--json`), `git status`, `git diff`.
-- Do not run the analysis pipeline or dashboard build; they overwrite outputs. If
-  the outputs are stale, say so and suggest `/refresh-brief`.
+- Do not run the analysis pipeline or dashboard build; they overwrite outputs. Ifthe outputs are stale, say so and suggest `/refresh-brief`.
 
 If the hook blocks a call, do not look for another route. Report it.
 
 ## Constraints
 
-- Every number comes from a file or script output from this task. Do not estimate
-  or compute statistics in your head and present them as measured.
+- Every number comes from a file or script output from this task. Do not estimate or compute statistics in your head and present them as measured.
 - State sample sizes and that the portfolio is synthetic.
 - Report associations, never causes. Exploratory findings are not a validated
   predictive model.
