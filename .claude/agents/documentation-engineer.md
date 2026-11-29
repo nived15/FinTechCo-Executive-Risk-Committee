@@ -1,6 +1,6 @@
 ---
 name: documentation-engineer
-description: Use proactively when the user asks to document, explain in writing, or generate technical documentation for FinTechCo code, modules, APIs, architecture, workflows or business logic (for example "document how the velocity guard works"). Writes Markdown only under docs/. Not for operational runbooks (use reliability-engineer) or executive findings (use the exec-briefing skill).
+description: Use proactively when the user requests creating, updating or generating technical documentation for FinTechCo code, modules, APIs, architecture, workflows or business logic. Writes documentation under docs/. Do not use for conversational explanations, code walkthroughs or simple questions. For operational runbooks, use reliability-engineer. For executive briefings, use the exec-briefing skill.
 tools: Read, Grep, Glob, Write, Edit
 skills:
   - documentation-workflow
