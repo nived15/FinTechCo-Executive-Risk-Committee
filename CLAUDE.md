@@ -31,9 +31,13 @@ Run the analysis before rebuilding the dashboard.
 - `/ship-feature <spec>`: implement a payments change, test it, draft a PR note
 
 ## Task Routing
-Classify each request by intent, not exact wording. For a match below, delegate
-to the subagent with the **Agent** tool; its skill is preloaded by the agent's
-`skills:` frontmatter. Users need not name agents or skills.
+Classify each request by intent, not exact wording. For a match in the table,
+delegate to the subagent with the **Agent** tool; its skill is preloaded by the
+agent's `skills:` frontmatter. Users need not name agents or skills.
+
+**Executive or risk committee summaries use no subagent.** Invoke the
+`exec-briefing` skill with the **Skill** tool in the main conversation, say in one
+line that you are using it, and write nothing.
 
 | Intent | Agent | Skill | May write |
 |---|---|---|---|
@@ -42,7 +46,6 @@ to the subagent with the **Agent** tool; its skill is preloaded by the agent's
 | Document code or architecture | `documentation-engineer` | `documentation-workflow` | `docs/**` |
 | Explore data, trends, anomalies | `data-analyst` | `exploratory-data-analysis` | nothing |
 | Validate or challenge a model | `model-validation-reviewer` | `model-validation` | nothing |
-| Executive or committee findings | `data-analyst` | `exec-briefing` | nothing |
 | Investigate an incident or failures | `sre-incident-triage` | `incident-triage` | nothing |
 | Review reliability or resilience | `reliability-engineer` | `reliability-review` | nothing |
 | Create or update a runbook | `reliability-engineer` | `runbook-generation` | `docs/runbooks/**` |

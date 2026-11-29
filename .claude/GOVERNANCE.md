@@ -22,6 +22,10 @@
 | reliability-engineer | `docs/runbooks/**` (`.md`) | none |
 | Main conversation and unlisted agents | Not datasets, outputs, logs, `.git` or secrets. Source, config, policy and CI need approval | Normal permissions plus hook checks |
 
+Executive briefings run in the main conversation with the `exec-briefing` skill.
+It is a formatting and reporting contract with no separate write boundary: "write
+nothing" is instruction only, and main-conversation rules apply.
+
 `docs/` and `docs/runbooks/` did not exist when this was configured. The first
 documentation or runbook write creates them at those exact paths.
 
@@ -91,7 +95,7 @@ Restart Claude Code after changing agents or settings, then check `/agents` and
 | Developer | Document how the payment velocity guard works. | documentation-engineer / documentation-workflow |
 | Data scientist | Analyse the macroeconomic data and identify important trends. | data-analyst / exploratory-data-analysis |
 | Data scientist | Validate the macro risk model and identify statistical weaknesses. | model-validation-reviewer / model-validation |
-| Data scientist | Summarise the macro risk findings for the risk committee. | data-analyst / exec-briefing |
+| Data scientist | Summarise the macro risk findings for the risk committee. | no agent / exec-briefing (main conversation) |
 | SRE | Investigate the payment gateway failures. | sre-incident-triage / incident-triage |
 | SRE | Review the payment gateway integration for reliability risks. | reliability-engineer / reliability-review |
 | SRE | Create an operational runbook for payment gateway failures. | reliability-engineer / runbook-generation |

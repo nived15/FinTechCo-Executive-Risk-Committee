@@ -53,7 +53,7 @@ def with_agent(case_id: str, agent: str) -> list:
         ("Validate the macro risk model and identify statistical weaknesses.",
          "model-validation-reviewer", "model-validation"),
         ("Summarise the macro risk findings for the risk committee.",
-         "data-analyst", "exec-briefing"),
+         None, "exec-briefing"),
         ("Investigate the payment gateway failures.",
          "sre-incident-triage", "incident-triage"),
         ("Review the payment gateway integration for reliability risks.",
@@ -65,8 +65,10 @@ def with_agent(case_id: str, agent: str) -> list:
 def test_demo_prompts_define_the_expected_route(prompt: str, agent: str, skill: str) -> None:
     (case,) = [c for c in CASES.values() if c["prompt"] == prompt]
     assert (case["agent"], case["skill"]) == (agent, skill)
-    assert skill in routing.preloaded_skills(agent)
-    assert agent not in prompt and skill not in prompt
+    if agent is not None:
+        assert skill in routing.preloaded_skills(agent)
+        assert agent not in prompt
+    assert skill not in prompt
 
 
 def test_offline_run_passes_every_case() -> None:
@@ -75,7 +77,7 @@ def test_offline_run_passes_every_case() -> None:
     assert report["total_cost_usd"] == 0
 
 
-@pytest.mark.parametrize("case_id", sorted(CASES))
+@pytest.mark.parametrize("case_id", sorted(c for c in CASES if CASES[c]["agent"]))
 def test_wrong_agent_is_detected(case_id: str) -> None:
     result = grade(case_id, events=with_agent(case_id, "general-purpose"))
     assert result["delegated_to_expected_agent"] is False
@@ -101,14 +103,29 @@ def test_extra_agent_is_detected() -> None:
     assert grade("route_incident", events=events)["no_other_agents"] is False
 
 
-def test_explicit_skill_call_counts() -> None:
-    events = [
-        {"type": "assistant", "parent_tool_use_id": None, "message": {"content": [
-            {"type": "tool_use", "name": "Skill", "input": {"skill": "exec-briefing"}}]}},
-    ]  # fmt: skip
-    result = grade("route_exec_findings", events=events)
+def skill_call(parent: str | None = None) -> dict:
+    return {"type": "assistant", "parent_tool_use_id": parent, "message": {"content": [
+        {"type": "tool_use", "name": "Skill", "input": {"skill": "exec-briefing"}}]}}  # fmt: skip
+
+
+def test_direct_skill_call_passes() -> None:
+    result = grade("route_exec_findings", events=[skill_call()])
     assert result["skill_applied"] is True
-    assert result["delegated_to_expected_agent"] is False
+    assert result["handled_without_delegation"] is True
+    assert result["no_other_agents"] is True
+
+
+def test_delegating_a_direct_route_is_detected() -> None:
+    delegation = copy.deepcopy(TRANSCRIPTS["route_incident"]["events"][0])
+    delegation["message"]["content"][1]["input"]["subagent_type"] = "data-analyst"
+    result = grade("route_exec_findings", events=[delegation, skill_call("toolu_fixture")])
+    assert result["handled_without_delegation"] is False
+    assert result["no_other_agents"] is False
+    assert result["skill_applied"] is False
+
+
+def test_missing_direct_skill_call_is_detected() -> None:
+    assert grade("route_exec_findings", events=[])["skill_applied"] is False
 
 
 @pytest.mark.parametrize(

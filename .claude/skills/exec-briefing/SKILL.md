@@ -1,9 +1,13 @@
 ---
 name: exec-briefing
-description: Format FinTechCo Executive Risk Committee summaries with KPI deltas, model-risk caveats, and data lineage.
+description: Format FinTechCo Executive Risk Committee summaries with KPI deltas, model-risk caveats, and data lineage. Use when the request is to summarise or brief macro risk findings for executives or the risk committee. Runs in the main conversation, with no subagent.
 ---
 
 # FinTechCo Executive Risk Committee briefing
+
+Apply this in the main conversation; do not delegate to a subagent. A briefing is
+read-only: return it in the response, and do not write files or run the pipeline.
+If the figures are stale, say so and suggest `/refresh-brief`.
 
 ## Source of truth
 

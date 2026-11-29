@@ -254,15 +254,14 @@
       "content": [
        {
         "type": "text",
-        "text": "Using data-analyst with the exec-briefing skill."
+        "text": "Using the exec-briefing skill."
        },
        {
         "type": "tool_use",
         "id": "toolu_fixture",
-        "name": "Agent",
+        "name": "Skill",
         "input": {
-         "subagent_type": "data-analyst",
-         "prompt": "Summarise the macro risk findings for the risk committee."
+         "skill": "exec-briefing"
         }
        }
       ]
@@ -270,7 +269,7 @@
     },
     {
      "type": "assistant",
-     "parent_tool_use_id": "toolu_fixture",
+     "parent_tool_use_id": null,
      "message": {
       "content": [
        {

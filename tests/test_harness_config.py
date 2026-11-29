@@ -22,14 +22,13 @@ ROUTES = (
     ("documentation-engineer", "documentation-workflow"),
     ("data-analyst", "exploratory-data-analysis"),
     ("model-validation-reviewer", "model-validation"),
-    ("data-analyst", "exec-briefing"),
     ("sre-incident-triage", "incident-triage"),
     ("reliability-engineer", "reliability-review"),
     ("reliability-engineer", "runbook-generation"),
 )
 AGENTS = sorted({agent for agent, _ in ROUTES})
-SKILLS = sorted({skill for _, skill in ROUTES})
-NEW_SKILLS = [s for s in SKILLS if s != "exec-briefing"]
+# exec-briefing is not listed: it has no agent and runs in the main conversation.
+NEW_SKILLS = sorted({skill for _, skill in ROUTES})
 
 
 def frontmatter(path: Path) -> tuple[dict, str]:
@@ -81,7 +80,17 @@ def test_existing_skill_and_commands_remain() -> None:
     assert {"compliance-review", "refresh-brief", "ship-feature", "triage-incident"} <= commands
 
 
-@pytest.mark.parametrize("script", [scope_policy.EDA_SCRIPT, scope_policy.VALIDATION_SCRIPT])
+def test_exec_briefing_routes_directly_to_the_skill() -> None:
+    meta, _ = frontmatter(CLAUDE / "skills" / "exec-briefing" / "SKILL.md")
+    assert meta["name"] == "exec-briefing"
+    for path in (CLAUDE / "agents").glob("*.md"):
+        assert "exec-briefing" not in (frontmatter(path)[0].get("skills") or [])
+    text = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "Invoke the\n`exec-briefing` skill with the **Skill** tool" in text
+    assert not re.search(r"\| `[\w-]+` \| `exec-briefing` \|", text)
+
+
+@pytest.mark.parametrize("script",[scope_policy.EDA_SCRIPT, scope_policy.VALIDATION_SCRIPT])
 def test_allowlisted_scripts_exist_and_are_preapproved(script: str) -> None:
     assert (ROOT / script).is_file()
     allow = settings()["permissions"]["allow"]

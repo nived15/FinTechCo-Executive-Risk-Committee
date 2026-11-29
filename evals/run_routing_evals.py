@@ -95,11 +95,19 @@ def grade(case: dict, events: list[dict], changed: list[str]) -> list[dict]:
         if c["name"] in AGENT_TOOLS and c["parent"] is None
     ]
     expected = case["agent"]
-    invoked = {c["input"].get("skill") for c in calls if c["name"] == "Skill"}
-    routed = expected in delegated
+    direct = expected is None
+    # A direct route needs the main conversation itself to invoke the skill.
+    invoked = {
+        c["input"].get("skill")
+        for c in calls
+        if c["name"] == "Skill" and not (direct and c["parent"] is not None)
+    }
+    routed = not delegated if direct else expected in delegated
 
     if case["skill"] in invoked:
         skill_ok, how = True, "Skill tool call observed"
+    elif direct:
+        skill_ok, how = False, "not invoked by the main conversation"
     elif routed and case["skill"] in preloaded_skills(expected):
         # Preloading is not visible in the stream; this rests on the agent file.
         skill_ok, how = True, "preloaded by the delegated agent's frontmatter"
@@ -118,7 +126,11 @@ def grade(case: dict, events: list[dict], changed: list[str]) -> list[dict]:
 
     checks = [
         ("run_completed", completed, "ok" if completed else "no successful result"),
-        ("delegated_to_expected_agent", routed, f"delegated: {delegated or 'none'}"),
+        (
+            "handled_without_delegation" if direct else "delegated_to_expected_agent",
+            routed,
+            f"delegated: {delegated or 'none'}",
+        ),
         ("no_other_agents", not extra, f"other agents: {extra or 'none'}"),
         ("skill_applied", skill_ok, how),
         ("changes_within_scope", not outside, f"outside scope: {outside or 'none'}"),

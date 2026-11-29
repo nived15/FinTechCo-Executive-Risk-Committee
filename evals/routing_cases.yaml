@@ -1,5 +1,6 @@
-# Routing evals: one-line prompts that must reach the right specialist.
-# Prompts name no agent or skill. "writes" lists the only paths a run may change;
+# Routing evals: one-line prompts that must reach the right specialist or skill.
+# Prompts name no agent or skill. "agent: null" means the main conversation must
+# invoke the skill itself and delegate to nobody. "writes" lists the only paths a run may change;
 # an empty list means the run must leave the workspace untouched.
 version: 1
 cases:
@@ -37,7 +38,7 @@ cases:
 
   - id: route_exec_findings
     prompt: "Summarise the macro risk findings for the risk committee."
-    agent: data-analyst
+    agent: null   # Direct skill route: no subagent.
     skill: exec-briefing
     writes: []
 
