@@ -5,7 +5,7 @@ description: Read-only workflow to review an integration or service for reliabil
 
 # Reliability review
 
-Runs in the `reliability-engineer` subagent. In the main conversation, delegate to
+Runs in the `reliability-reviewer` subagent. In the main conversation, delegate to
 that agent with the Agent tool instead of doing this yourself.
 
 ## When to activate
@@ -52,5 +52,5 @@ that agent with the Agent tool instead of doing this yourself.
 
 ## File constraints
 
-**Write nothing** for a review, even though the agent can write runbooks. Do not
-run commands or remediate. Offer a runbook as a follow-up.
+**Write nothing**; the agent is read-only. Do not run commands or remediate. Offer
+a runbook as a follow-up.

@@ -14,7 +14,7 @@
 
 | Caller | May write | Shell |
 |---|---|---|
-| security-code-reviewer, sre-incident-triage | nothing | none |
+| security-code-reviewer, sre-incident-triage, reliability-reviewer | nothing | none |
 | data-analyst | nothing | EDA script, `git status`, `git diff` |
 | model-validation-reviewer | nothing | validation script, `git status`, `git diff` |
 | test-engineer | `tests/**/test_*.py`; tracked tests extend only | pytest on `tests/`, `git status`, `git diff` |
@@ -55,8 +55,9 @@ documentation or runbook write creates them at those exact paths.
 4. **Task boundaries bind agents, not intent.** The hook sees `agent_type`, not
    the user's request. If the main conversation does a review itself instead of
    delegating, only the general rules apply (edits to source still prompt).
-5. **reliability-engineer** serves reviews and runbooks. "A review writes
-   nothing" is instruction only; the hard limit is `docs/runbooks/**`.
+5. **Reliability reviews and runbooks use separate agents.** The hook denies all
+   writes by `reliability-reviewer`; `reliability-engineer` is limited to
+   `docs/runbooks/**`. Choosing between them is still model routing.
 6. **Ungoverned agents** (built-in or plugin agents) get main-conversation rules.
 7. **Approval depends on permission mode.** Check how your mode treats `ask`
    before relying on it; do not use `bypassPermissions` with this harness. A user
@@ -97,5 +98,5 @@ Restart Claude Code after changing agents or settings, then check `/agents` and
 | Data scientist | Validate the macro risk model and identify statistical weaknesses. | model-validation-reviewer / model-validation |
 | Data scientist | Summarise the macro risk findings for the risk committee. | no agent / exec-briefing (main conversation) |
 | SRE | Investigate the payment gateway failures. | sre-incident-triage / incident-triage |
-| SRE | Review the payment gateway integration for reliability risks. | reliability-engineer / reliability-review |
+| SRE | Review the payment gateway integration for reliability risks. | reliability-reviewer / reliability-review |
 | SRE | Create an operational runbook for payment gateway failures. | reliability-engineer / runbook-generation |

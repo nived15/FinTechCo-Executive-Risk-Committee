@@ -67,6 +67,7 @@ AGENT_POLICIES: dict[str, AgentPolicy] = {
     "documentation-engineer": AgentPolicy(
         write_dir="docs", suffixes=(".md", ".mmd", ".txt")
     ),
+    "reliability-reviewer": AgentPolicy(),
     "reliability-engineer": AgentPolicy(write_dir="docs/runbooks", suffixes=(".md",)),
 }
 

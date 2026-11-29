@@ -23,7 +23,7 @@ ROUTES = (
     ("data-analyst", "exploratory-data-analysis"),
     ("model-validation-reviewer", "model-validation"),
     ("sre-incident-triage", "incident-triage"),
-    ("reliability-engineer", "reliability-review"),
+    ("reliability-reviewer", "reliability-review"),
     ("reliability-engineer", "runbook-generation"),
 )
 AGENTS = sorted({agent for agent, _ in ROUTES})

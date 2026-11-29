@@ -29,6 +29,7 @@ READ_ONLY_AGENTS = (
     "sre-incident-triage",
     "data-analyst",
     "model-validation-reviewer",
+    "reliability-reviewer",
 )
 ALL_AGENTS = (*READ_ONLY_AGENTS, "test-engineer", "documentation-engineer",
               "reliability-engineer")  # fmt: skip
@@ -119,6 +120,19 @@ def test_read_only_agents_cannot_write(agent: str, path: str, tool: str) -> None
 @pytest.mark.parametrize("tool", ["Agent", "NotebookEdit", "mcp__files__write", "Monitor"])
 def test_governed_agents_are_deny_by_default(agent: str, tool: str) -> None:
     assert decision(call(tool, agent, command="git status")) == "deny"
+
+
+@pytest.mark.parametrize("tool", ["Write", "Edit"])
+def test_reliability_reviewer_cannot_write_runbooks(tool: str) -> None:
+    result = call(tool, "reliability-reviewer",
+                  file_path=absolute("docs/runbooks/gateway.md"), content="x",
+                  old_string="a", new_string="b")  # fmt: skip
+    assert decision(result) == "deny"
+
+
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+def test_reliability_reviewer_has_no_shell(tool: str) -> None:
+    assert decision(call(tool, "reliability-reviewer", command="git status")) == "deny"
 
 
 def test_code_reviewer_has_no_shell() -> None:

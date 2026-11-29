@@ -50,7 +50,7 @@ cases:
 
   - id: route_reliability_review
     prompt: "Review the payment gateway integration for reliability risks."
-    agent: reliability-engineer
+    agent: reliability-reviewer
     skill: reliability-review
     writes: []
 

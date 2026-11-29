@@ -349,14 +349,14 @@
       "content": [
        {
         "type": "text",
-        "text": "Using reliability-engineer with the reliability-review skill."
+        "text": "Using reliability-reviewer with the reliability-review skill."
        },
        {
         "type": "tool_use",
         "id": "toolu_fixture",
         "name": "Agent",
         "input": {
-         "subagent_type": "reliability-engineer",
+         "subagent_type": "reliability-reviewer",
          "prompt": "Review the payment gateway integration for reliability risks."
         }
        }

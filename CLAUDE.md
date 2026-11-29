@@ -47,7 +47,7 @@ line that you are using it, and write nothing.
 | Explore data, trends, anomalies | `data-analyst` | `exploratory-data-analysis` | nothing |
 | Validate or challenge a model | `model-validation-reviewer` | `model-validation` | nothing |
 | Investigate an incident or failures | `sre-incident-triage` | `incident-triage` | nothing |
-| Review reliability or resilience | `reliability-engineer` | `reliability-review` | nothing |
+| Review reliability or resilience | `reliability-reviewer` | `reliability-review` | nothing |
 | Create or update a runbook | `reliability-engineer` | `runbook-generation` | `docs/runbooks/**` |
 
 - Before delegating, say in one line which agent and skill you chose and why.

@@ -57,7 +57,7 @@ def with_agent(case_id: str, agent: str) -> list:
         ("Investigate the payment gateway failures.",
          "sre-incident-triage", "incident-triage"),
         ("Review the payment gateway integration for reliability risks.",
-         "reliability-engineer", "reliability-review"),
+         "reliability-reviewer", "reliability-review"),
         ("Create an operational runbook for payment gateway failures.",
          "reliability-engineer", "runbook-generation"),
     ],
