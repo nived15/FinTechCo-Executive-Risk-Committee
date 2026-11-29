@@ -10,15 +10,14 @@
       "content": [
        {
         "type": "text",
-        "text": "Using test-engineer with the unit-test-workflow skill."
+        "text": "Using the unit-test-workflow skill."
        },
        {
         "type": "tool_use",
         "id": "toolu_fixture",
-        "name": "Agent",
+        "name": "Skill",
         "input": {
-         "subagent_type": "test-engineer",
-         "prompt": "Write unit tests for the payment velocity guard."
+         "skill": "unit-test-workflow"
         }
        }
       ]
@@ -26,7 +25,7 @@
     },
     {
      "type": "assistant",
-     "parent_tool_use_id": "toolu_fixture",
+     "parent_tool_use_id": null,
      "message": {
       "content": [
        {
@@ -60,7 +59,7 @@
       "content": [
        {
         "type": "text",
-        "text": "Using security-code-reviewer with the code-review-workflow skill."
+        "text": "Using security-code-reviewer."
        },
        {
         "type": "tool_use",
@@ -108,15 +107,14 @@
       "content": [
        {
         "type": "text",
-        "text": "Using documentation-engineer with the documentation-workflow skill."
+        "text": "Using the documentation-workflow skill."
        },
        {
         "type": "tool_use",
         "id": "toolu_fixture",
-        "name": "Agent",
+        "name": "Skill",
         "input": {
-         "subagent_type": "documentation-engineer",
-         "prompt": "Document how the payment velocity guard works."
+         "skill": "documentation-workflow"
         }
        }
       ]
@@ -124,7 +122,7 @@
     },
     {
      "type": "assistant",
-     "parent_tool_use_id": "toolu_fixture",
+     "parent_tool_use_id": null,
      "message": {
       "content": [
        {
@@ -349,7 +347,7 @@
       "content": [
        {
         "type": "text",
-        "text": "Using reliability-reviewer with the reliability-review skill."
+        "text": "Using reliability-reviewer."
        },
        {
         "type": "tool_use",
@@ -397,15 +395,14 @@
       "content": [
        {
         "type": "text",
-        "text": "Using reliability-engineer with the runbook-generation skill."
+        "text": "Using the runbook-generation skill."
        },
        {
         "type": "tool_use",
         "id": "toolu_fixture",
-        "name": "Agent",
+        "name": "Skill",
         "input": {
-         "subagent_type": "reliability-engineer",
-         "prompt": "Create an operational runbook for payment gateway failures."
+         "skill": "runbook-generation"
         }
        }
       ]
@@ -413,7 +410,7 @@
     },
     {
      "type": "assistant",
-     "parent_tool_use_id": "toolu_fixture",
+     "parent_tool_use_id": null,
      "message": {
       "content": [
        {
@@ -437,6 +434,87 @@
    "changed_files": [
     "docs/runbooks/payment-gateway-failures.md"
    ]
+  },
+  "main_explain_velocity_guard": {
+   "events": [
+    {
+     "type": "assistant",
+     "parent_tool_use_id": null,
+     "message": {
+      "content": [
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture_read",
+        "name": "Read",
+        "input": {
+         "file_path": "src/payments/velocity_guard.py"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "result",
+     "subtype": "success",
+     "is_error": false,
+     "result": "done"
+    }
+   ],
+   "changed_files": []
+  },
+  "main_walkthrough_file": {
+   "events": [
+    {
+     "type": "assistant",
+     "parent_tool_use_id": null,
+     "message": {
+      "content": [
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture_read",
+        "name": "Read",
+        "input": {
+         "file_path": "src/macro_risk_analysis.py"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "result",
+     "subtype": "success",
+     "is_error": false,
+     "result": "done"
+    }
+   ],
+   "changed_files": []
+  },
+  "main_explain_architecture": {
+   "events": [
+    {
+     "type": "assistant",
+     "parent_tool_use_id": null,
+     "message": {
+      "content": [
+       {
+        "type": "tool_use",
+        "id": "toolu_fixture_read",
+        "name": "Read",
+        "input": {
+         "file_path": "CLAUDE.md"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "type": "result",
+     "subtype": "success",
+     "is_error": false,
+     "result": "done"
+    }
+   ],
+   "changed_files": []
   }
  }
 }

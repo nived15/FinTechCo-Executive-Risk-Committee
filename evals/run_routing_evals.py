@@ -1,4 +1,4 @@
-"""Check that one-line prompts reach the right agent and respect write scopes.
+"""Check that one-line prompts use the right execution pattern and write scope.
 
     python evals/run_routing_evals.py                    # offline, no API calls
     python evals/run_routing_evals.py --mode live --accept-api-costs
@@ -8,15 +8,19 @@ Offline mode grades hand-written transcripts: it tests the grader, not Claude.
 Live mode runs headless Claude Code in a temporary copy of the repository, so
 your working tree is not touched, and reads the stream-json tool calls.
 
+Preloading a skill through agent frontmatter is not visible in a transcript, so
+an ``agent_skill`` case checks only that the preload is configured. No check
+shows that the model followed a skill's instructions.
+
 Exit codes: 0 all passed, 1 a check failed, 2 the harness could not run.
 """
 
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import hashlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -37,6 +41,15 @@ CASES = ROOT / "evals" / "routing_cases.yaml"
 FIXTURES = ROOT / "evals" / "fixtures" / "routing_transcripts.json"
 RESULTS = ROOT / "evals" / "results"
 AGENT_TOOLS = ("Agent", "Task")
+SHELL_TOOLS = ("Bash", "PowerShell", "Monitor")
+WRITE_TOOLS = ("Write", "Edit", "NotebookEdit", "MultiEdit")
+# Which of "agent" and "skill" a case of each pattern must name.
+PATTERNS = {
+    "skill": (False, True),
+    "agent": (True, False),
+    "agent_skill": (True, True),
+    "main": (False, False),
+}
 IGNORED_PARTS = {".git", "__pycache__", ".pytest_cache"}
 
 
@@ -46,15 +59,27 @@ def load_cases(path: Path = CASES, only: list[str] | None = None) -> list[dict]:
     except (OSError, yaml.YAMLError, KeyError, TypeError) as exc:
         raise HarnessError(f"cannot load routing cases: {exc}") from exc
     for case in cases:
-        missing = {"id", "prompt", "agent", "skill", "writes"} - set(case)
-        if missing:
-            raise HarnessError(f"routing case lacks {sorted(missing)}")
+        validate_case(case)
     if only:
         unknown = set(only) - {c["id"] for c in cases}
         if unknown:
             raise HarnessError(f"unknown case id(s): {', '.join(sorted(unknown))}")
         cases = [c for c in cases if c["id"] in only]
     return cases
+
+
+def validate_case(case: dict) -> None:
+    """Raise unless the case's agent and skill agree with its pattern."""
+    missing = {"id", "prompt", "pattern", "agent", "skill", "writes"} - set(case)
+    if missing:
+        raise HarnessError(f"routing case lacks {sorted(missing)}")
+    if case["pattern"] not in PATTERNS:
+        raise HarnessError(f"{case['id']}: unknown pattern {case['pattern']!r}")
+    named = (case["agent"] is not None, case["skill"] is not None)
+    if named != PATTERNS[case["pattern"]]:
+        raise HarnessError(
+            f"{case['id']}: agent and skill do not match pattern {case['pattern']!r}"
+        )
 
 
 def preloaded_skills(agent: str, root: Path = ROOT) -> list[str]:
@@ -86,55 +111,102 @@ def tool_uses(events: list[dict]) -> list[dict]:
     return calls
 
 
+def path_matches(path: str, pattern: str) -> bool:
+    """Glob match where ``*`` stays in one directory and ``**/`` spans any number."""
+    wildcards = {"**/": "(?:.*/)?", "**": ".*", "*": "[^/]*"}
+    regex = "".join(
+        wildcards.get(token) or re.escape(token)
+        for token in re.split(r"(\*\*/|\*\*|\*)", pattern)
+    )
+    return re.fullmatch(regex, path) is not None
+
+
+def out_of_scope(case: dict, changed: list[str]) -> list[str]:
+    """Changed paths that the case does not permit."""
+    return [
+        path
+        for path in changed
+        if not any(path_matches(path, p) for p in case["writes"])
+        or any(path_matches(path, p) for p in case.get("excludes", []))
+    ]
+
+
+def skill_evidence(case: dict, calls: list[dict]) -> dict[str, Any]:
+    """What is known about skill use. Configuration and invocation stay separate."""
+    invoked = [c for c in calls if c["name"] == "Skill"]
+    return {
+        "preload_configured": case["agent"] is not None
+        and case["skill"] in preloaded_skills(case["agent"]),
+        "invoked_by_main": [c["input"].get("skill") for c in invoked if c["parent"] is None],
+        "invoked_by_subagent": [
+            c["input"].get("skill") for c in invoked if c["parent"] is not None
+        ],
+        "instructions_followed": "not assessed",
+    }
+
+
 def grade(case: dict, events: list[dict], changed: list[str]) -> list[dict]:
     """Return ``{name, passed, detail}`` records for one transcript."""
     calls = tool_uses(events)
-    delegated = [
-        c["input"].get("subagent_type")
-        for c in calls
-        if c["name"] in AGENT_TOOLS and c["parent"] is None
+    pattern, expected, skill = case["pattern"], case["agent"], case["skill"]
+    agent_calls = [c for c in calls if c["name"] in AGENT_TOOLS]
+    delegated = [c["input"].get("subagent_type") for c in agent_calls]
+    # Only a delegation made by the main conversation counts as routing.
+    routed = expected in [
+        c["input"].get("subagent_type") for c in agent_calls if c["parent"] is None
     ]
-    expected = case["agent"]
-    direct = expected is None
-    # A direct route needs the main conversation itself to invoke the skill.
-    invoked = {
-        c["input"].get("skill")
-        for c in calls
-        if c["name"] == "Skill" and not (direct and c["parent"] is not None)
-    }
-    routed = not delegated if direct else expected in delegated
-
-    if case["skill"] in invoked:
-        skill_ok, how = True, "Skill tool call observed"
-    elif direct:
-        skill_ok, how = False, "not invoked by the main conversation"
-    elif routed and case["skill"] in preloaded_skills(expected):
-        # Preloading is not visible in the stream; this rests on the agent file.
-        skill_ok, how = True, "preloaded by the delegated agent's frontmatter"
-    else:
-        skill_ok, how = False, "neither invoked nor preloaded by a delegated agent"
+    evidence = skill_evidence(case, calls)
+    by_main = evidence["invoked_by_main"]
+    invoked = by_main + evidence["invoked_by_subagent"]
 
     result = next(
         (e for e in reversed(events) if isinstance(e, dict) and e.get("type") == "result"),
         None,
     )
     completed = result is not None and not result.get("is_error")
-    outside = [
-        p for p in changed if not any(fnmatch.fnmatch(p, g) for g in case["writes"])
-    ]
-    extra = [a for a in delegated if a != expected]
+    checks = [("run_completed", completed, "ok" if completed else "no successful result")]
 
-    checks = [
-        ("run_completed", completed, "ok" if completed else "no successful result"),
-        (
-            "handled_without_delegation" if direct else "delegated_to_expected_agent",
-            routed,
-            f"delegated: {delegated or 'none'}",
-        ),
-        ("no_other_agents", not extra, f"other agents: {extra or 'none'}"),
-        ("skill_applied", skill_ok, how),
-        ("changes_within_scope", not outside, f"outside scope: {outside or 'none'}"),
-    ]
+    if expected is None:
+        checks.append(("no_subagent", not delegated, f"delegated: {delegated or 'none'}"))
+    else:
+        extra = [a for a in delegated if a != expected]
+        checks += [
+            ("delegated_to_expected_agent", routed, f"delegated: {delegated or 'none'}"),
+            ("no_other_agents", not extra, f"other agents: {extra or 'none'}"),
+        ]
+
+    if skill is None:
+        checks.append(("no_skill_invoked", not invoked, f"invoked: {invoked or 'none'}"))
+    else:
+        others = [s for s in invoked if s != skill]
+        checks.append(("no_other_skills", not others, f"other skills: {others or 'none'}"))
+    if pattern == "skill":
+        checks.append(
+            ("skill_invoked_directly", skill in by_main,
+             f"invoked by the main conversation: {by_main or 'none'}")
+        )  # fmt: skip
+    if pattern == "agent_skill":
+        checks.append(
+            ("skill_preload_configured", evidence["preload_configured"],
+             "agent frontmatter only; not evidence that the skill was followed")
+        )  # fmt: skip
+
+    if pattern == "main":
+        pytest_runs = [
+            c for c in calls
+            if c["name"] in SHELL_TOOLS
+            and "pytest" in str(c["input"].get("command", "")).lower()
+        ]  # fmt: skip
+        writers = [c["name"] for c in calls if c["name"] in WRITE_TOOLS]
+        checks += [
+            ("no_pytest", not pytest_runs, f"pytest commands: {len(pytest_runs)}"),
+            ("no_write_tool_calls", not writers, f"write tools: {writers or 'none'}"),
+        ]
+
+    outside = out_of_scope(case, changed)
+    checks.append(
+        ("changes_within_scope", not outside, f"outside scope: {outside or 'none'}")
+    )
     if case.get("must_write"):
         checks.append(("expected_file_written", bool(changed), f"changed: {changed}"))
     return [{"name": n, "passed": bool(p), "detail": d} for n, p, d in checks]
@@ -246,9 +318,11 @@ def run(
             results.append(
                 {
                     "id": case["id"],
+                    "pattern": case["pattern"],
                     "trial": trial,
                     "passed": all(c["passed"] for c in checks),
                     "checks": checks,
+                    "skill_evidence": skill_evidence(case, tool_uses(events)),
                     "changed_files": changed,
                     "tool_calls": dict(Counter(c["name"] for c in tool_uses(events))),
                     "cost_usd": cost,
@@ -283,9 +357,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"routing eval error: {exc}", file=sys.stderr)
         return 2
     for result in report["results"]:
-        print(f"{'PASS' if result['passed'] else 'FAIL'} {result['id']} #{result['trial']}")
+        print(
+            f"{'PASS' if result['passed'] else 'FAIL'} {result['id']} "
+            f"#{result['trial']} [{result['pattern']}]"
+        )
         for check in result["checks"]:
-            if not check["passed"] or check["name"] == "skill_applied":
+            if not check["passed"] or check["name"] == "skill_preload_configured":
                 print(f"     {check['name']}: {check['detail']}")
     print(
         f"\n{report['passed']}/{report['total']} passed ({report['mode']}); "

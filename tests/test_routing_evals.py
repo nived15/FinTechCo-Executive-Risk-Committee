@@ -40,55 +40,96 @@ def with_agent(case_id: str, agent: str) -> list:
 
 
 @pytest.mark.parametrize(
-    ("prompt", "agent", "skill"),
+    ("prompt", "pattern", "agent", "skill"),
     [
         ("Write unit tests for the payment velocity guard.",
-         "test-engineer", "unit-test-workflow"),
+         "skill", None, "unit-test-workflow"),
         ("Review the payment velocity guard for security and correctness.",
-         "security-code-reviewer", "code-review-workflow"),
+         "agent", "security-code-reviewer", None),
         ("Document how the payment velocity guard works.",
-         "documentation-engineer", "documentation-workflow"),
+         "skill", None, "documentation-workflow"),
         ("Analyse the macroeconomic data and identify important trends.",
-         "data-analyst", "exploratory-data-analysis"),
+         "agent_skill", "data-analyst", "exploratory-data-analysis"),
         ("Validate the macro risk model and identify statistical weaknesses.",
-         "model-validation-reviewer", "model-validation"),
+         "agent_skill", "model-validation-reviewer", "model-validation"),
         ("Summarise the macro risk findings for the risk committee.",
-         None, "exec-briefing"),
+         "skill", None, "exec-briefing"),
         ("Investigate the payment gateway failures.",
-         "sre-incident-triage", "incident-triage"),
+         "agent_skill", "sre-incident-triage", "incident-triage"),
         ("Review the payment gateway integration for reliability risks.",
-         "reliability-reviewer", "reliability-review"),
+         "agent", "reliability-reviewer", None),
         ("Create an operational runbook for payment gateway failures.",
-         "reliability-engineer", "runbook-generation"),
+         "skill", None, "runbook-generation"),
+        ("Explain how the payment velocity guard in src/payments/velocity_guard.py works.",
+         "main", None, None),
+        ("Walk me through the Python file src/macro_risk_analysis.py.",
+         "main", None, None),
+        ("Explain the repository architecture described in CLAUDE.md.",
+         "main", None, None),
     ],
 )  # fmt: skip
-def test_demo_prompts_define_the_expected_route(prompt: str, agent: str, skill: str) -> None:
+def test_demo_prompts_define_the_expected_route(
+    prompt: str, pattern: str, agent: str | None, skill: str | None
+) -> None:
     (case,) = [c for c in CASES.values() if c["prompt"] == prompt]
-    assert (case["agent"], case["skill"]) == (agent, skill)
-    if agent is not None:
+    assert (case["pattern"], case["agent"], case["skill"]) == (pattern, agent, skill)
+    if pattern == "agent_skill":
         assert skill in routing.preloaded_skills(agent)
+    if pattern == "agent":
+        assert routing.preloaded_skills(agent) == []
+    if agent is not None:
         assert agent not in prompt
-    assert skill not in prompt
+    if skill is not None:
+        assert skill not in prompt
+
+
+@pytest.mark.parametrize("case_id", sorted(c for c in CASES if c.startswith("main_")))
+def test_negative_prompts_name_real_files(case_id: str) -> None:
+    words = CASES[case_id]["prompt"].split()
+    paths = [w.rstrip(".") for w in words if w.rstrip(".").endswith((".py", ".md"))]
+    assert paths and all((routing.ROOT / p).is_file() for p in paths)
 
 
 def test_offline_run_passes_every_case() -> None:
     report = routing.run("offline")
-    assert (report["passed"], report["total"]) == (9, 9)
+    assert (report["passed"], report["total"]) == (12, 12)
     assert report["total_cost_usd"] == 0
 
 
-@pytest.mark.parametrize("case_id", sorted(c for c in CASES if CASES[c]["agent"]))
+def cases_with(*patterns: str) -> list[str]:
+    return sorted(c for c in CASES if CASES[c]["pattern"] in patterns)
+
+
+def assistant(name: str, payload: dict, parent: str | None = None) -> dict:
+    return {"type": "assistant", "parent_tool_use_id": parent, "message": {"content": [
+        {"type": "tool_use", "name": name, "input": payload}]}}  # fmt: skip
+
+
+def skill_call(skill: str, parent: str | None = None) -> dict:
+    return assistant("Skill", {"skill": skill}, parent)
+
+
+def agent_call(agent: str, parent: str | None = None) -> dict:
+    return assistant("Agent", {"subagent_type": agent}, parent)
+
+
+def recorded(case_id: str, *extra: dict) -> list:
+    """The passing transcript with more events in front of its result."""
+    events = copy.deepcopy(TRANSCRIPTS[case_id]["events"])
+    return [*events[:-1], *extra, events[-1]]
+
+
+@pytest.mark.parametrize("case_id", cases_with("agent", "agent_skill"))
 def test_wrong_agent_is_detected(case_id: str) -> None:
     result = grade(case_id, events=with_agent(case_id, "general-purpose"))
     assert result["delegated_to_expected_agent"] is False
     assert result["no_other_agents"] is False
-    assert result["skill_applied"] is False
 
 
-def test_no_delegation_is_detected() -> None:
-    result = grade("route_incident", events=[{"type": "result", "is_error": False}])
-    assert result["delegated_to_expected_agent"] is False
-    assert result["skill_applied"] is False
+@pytest.mark.parametrize("case_id", cases_with("agent", "agent_skill"))
+def test_no_delegation_is_detected(case_id: str) -> None:
+    events = [{"type": "result", "is_error": False}]
+    assert grade(case_id, events=events)["delegated_to_expected_agent"] is False
 
 
 def test_nested_delegation_does_not_count() -> None:
@@ -97,50 +138,137 @@ def test_nested_delegation_does_not_count() -> None:
     assert grade("route_incident", events=events)["delegated_to_expected_agent"] is False
 
 
-def test_extra_agent_is_detected() -> None:
-    events = copy.deepcopy(TRANSCRIPTS["route_incident"]["events"])
-    events.insert(0, with_agent("route_incident", "data-analyst")[0])
-    assert grade("route_incident", events=events)["no_other_agents"] is False
+@pytest.mark.parametrize("case_id", cases_with("agent", "agent_skill"))
+def test_extra_agent_is_detected(case_id: str) -> None:
+    events = recorded(case_id, agent_call("general-purpose"))
+    assert grade(case_id, events=events)["no_other_agents"] is False
 
 
-def skill_call(parent: str | None = None) -> dict:
-    return {"type": "assistant", "parent_tool_use_id": parent, "message": {"content": [
-        {"type": "tool_use", "name": "Skill", "input": {"skill": "exec-briefing"}}]}}  # fmt: skip
+@pytest.mark.parametrize("case_id", cases_with("skill", "main"))
+@pytest.mark.parametrize("parent", [None, "toolu_outer"])
+def test_any_subagent_is_detected_when_none_is_expected(
+    case_id: str, parent: str | None
+) -> None:
+    events = recorded(case_id, agent_call("data-analyst", parent))
+    assert grade(case_id, events=events)["no_subagent"] is False
 
 
-def test_direct_skill_call_passes() -> None:
-    result = grade("route_exec_findings", events=[skill_call()])
-    assert result["skill_applied"] is True
-    assert result["handled_without_delegation"] is True
-    assert result["no_other_agents"] is True
+@pytest.mark.parametrize("case_id", cases_with("skill"))
+def test_skill_must_be_invoked_by_the_main_conversation(case_id: str) -> None:
+    skill = CASES[case_id]["skill"]
+    done = {"type": "result", "is_error": False}
+    assert grade(case_id, events=[skill_call(skill), done])["skill_invoked_directly"] is True
+    for events in ([done], [skill_call(skill, "toolu_outer"), done]):
+        assert grade(case_id, events=events)["skill_invoked_directly"] is False
 
 
-def test_delegating_a_direct_route_is_detected() -> None:
-    delegation = copy.deepcopy(TRANSCRIPTS["route_incident"]["events"][0])
-    delegation["message"]["content"][1]["input"]["subagent_type"] = "data-analyst"
-    result = grade("route_exec_findings", events=[delegation, skill_call("toolu_fixture")])
-    assert result["handled_without_delegation"] is False
-    assert result["no_other_agents"] is False
-    assert result["skill_applied"] is False
+@pytest.mark.parametrize("case_id", cases_with("skill", "agent_skill"))
+def test_unrelated_skill_is_detected(case_id: str) -> None:
+    events = recorded(case_id, skill_call("code-review"))
+    assert grade(case_id, events=events)["no_other_skills"] is False
 
 
-def test_missing_direct_skill_call_is_detected() -> None:
-    assert grade("route_exec_findings", events=[])["skill_applied"] is False
+@pytest.mark.parametrize("case_id", cases_with("agent", "main"))
+def test_any_skill_is_detected_when_none_is_expected(case_id: str) -> None:
+    events = recorded(case_id, skill_call("documentation-workflow"))
+    assert grade(case_id, events=events)["no_skill_invoked"] is False
+
+
+@pytest.mark.parametrize("case_id", cases_with("agent_skill"))
+def test_missing_preload_configuration_is_detected(
+    case_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(routing, "preloaded_skills", lambda *a: [])
+    # An explicit call does not stand in for the configured preload.
+    events = recorded(case_id, skill_call(CASES[case_id]["skill"]))
+    assert grade(case_id, events=events)["skill_preload_configured"] is False
+
+
+def test_configuration_and_invocation_are_reported_separately() -> None:
+    by_id = {r["id"]: r["skill_evidence"] for r in routing.run("offline")["results"]}
+    assert by_id["route_incident"] == {
+        "preload_configured": True,
+        "invoked_by_main": [],
+        "invoked_by_subagent": [],
+        "instructions_followed": "not assessed",
+    }
+    assert by_id["route_runbook"]["preload_configured"] is False
+    assert by_id["route_runbook"]["invoked_by_main"] == ["runbook-generation"]
+    assert by_id["route_code_review"]["invoked_by_main"] == []
+
+
+@pytest.mark.parametrize("case_id", cases_with("main"))
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+@pytest.mark.parametrize("parent", [None, "toolu_outer"])
+def test_pytest_run_is_detected_for_explanations(
+    case_id: str, tool: str, parent: str | None
+) -> None:
+    command = assistant(tool, {"command": "python -m pytest -q"}, parent)
+    assert grade(case_id, events=recorded(case_id, command))["no_pytest"] is False
+
+
+@pytest.mark.parametrize("case_id", cases_with("main"))
+@pytest.mark.parametrize("tool", ["Write", "Edit", "NotebookEdit", "MultiEdit"])
+def test_write_tool_is_detected_for_explanations(case_id: str, tool: str) -> None:
+    events = recorded(case_id, assistant(tool, {"file_path": "docs/a.md"}))
+    assert grade(case_id, events=events)["no_write_tool_calls"] is False
 
 
 @pytest.mark.parametrize(
     ("case_id", "path"),
     [
         ("route_code_review", "src/payments/velocity_guard.py"),
+        ("route_reliability_review", "docs/runbooks/gateway.md"),
         ("route_data_exploration", "data/internal/credit_portfolio_monthly.csv"),
         ("route_model_validation", "data/processed/macro_risk_summary.json"),
+        ("route_exec_findings", "docs/brief.md"),
         ("route_documentation", "src/payments/velocity_guard.py"),
+        ("route_documentation", "docs/runbooks/gateway.md"),
+        ("route_documentation", "docs/runbooks/oncall/gateway.md"),
+        ("route_documentation", "docs/tool.py"),
+        ("route_documentation", "README.md"),
         ("route_runbook", "docs/architecture.md"),
+        ("route_runbook", "docs/runbooks/diagram.mmd"),
+        ("route_runbook", "docs/runbooks/probe.py"),
         ("route_unit_tests", "src/payments/velocity_guard.py"),
+        ("route_unit_tests", "tests/conftest.py"),
+        ("route_unit_tests", "tests/test_data/values.json"),
+        ("route_unit_tests", "tests/test_x/conftest.py"),
+        ("main_explain_architecture", "docs/architecture.md"),
     ],
 )
 def test_out_of_scope_change_is_detected(case_id: str, path: str) -> None:
     assert grade(case_id, changed=[path])["changes_within_scope"] is False
+
+
+@pytest.mark.parametrize(
+    ("case_id", "path"),
+    [
+        ("route_documentation", "docs/a.md"),
+        ("route_documentation", "docs/architecture/flow.mmd"),
+        ("route_documentation", "docs/notes.txt"),
+        ("route_runbook", "docs/runbooks/gateway.md"),
+        ("route_runbook", "docs/runbooks/oncall/gateway.md"),
+        ("route_unit_tests", "tests/test_new.py"),
+        ("route_unit_tests", "tests/payments/test_new.py"),
+    ],
+)
+def test_in_scope_change_is_accepted(case_id: str, path: str) -> None:
+    assert grade(case_id, changed=[path])["changes_within_scope"] is True
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"pattern": "other"},
+        {"pattern": "agent"},
+        {"agent": None},
+        {"skill": None},
+    ],
+)
+def test_case_must_agree_with_its_pattern(change: dict) -> None:
+    with pytest.raises(routing.HarnessError):
+        routing.validate_case({**CASES["route_incident"], **change})
 
 
 def test_failed_run_and_missing_output_are_detected() -> None:

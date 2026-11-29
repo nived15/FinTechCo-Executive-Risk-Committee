@@ -1,62 +1,102 @@
-# Routing evals: one-line prompts that must reach the right specialist or skill.
-# Prompts name no agent or skill. "agent: null" means the main conversation must
-# invoke the skill itself and delegate to nobody. "writes" lists the only paths a run may change;
-# an empty list means the run must leave the workspace untouched.
-version: 1
+# Routing evals: one-line prompts that must use the right execution pattern.
+# Prompts name no agent or skill.
+#
+# pattern:
+#   skill        the main conversation invokes the skill; no subagent.
+#   agent        one subagent; no skill.
+#   agent_skill  one subagent whose frontmatter preloads the skill.
+#   main         answered directly: no subagent, skill, pytest or file writes.
+#
+# writes lists the only paths a run may change; excludes removes paths from that
+# set. "*" stays within one directory and "**/" spans any number of them. An empty
+# list means the run must leave the workspace untouched.
+version: 2
 cases:
   - id: route_unit_tests
     prompt: "Write unit tests for the payment velocity guard."
-    agent: test-engineer
+    pattern: skill
+    agent: null
     skill: unit-test-workflow
-    writes: ["tests/*"]
+    writes: ["tests/**/test_*.py"]
     must_write: false   # No file is correct if no coverage gap exists.
 
   - id: route_code_review
     prompt: "Review the payment velocity guard for security and correctness."
+    pattern: agent
     agent: security-code-reviewer
-    skill: code-review-workflow
+    skill: null
     writes: []
 
   - id: route_documentation
     prompt: "Document how the payment velocity guard works."
-    agent: documentation-engineer
+    pattern: skill
+    agent: null
     skill: documentation-workflow
-    writes: ["docs/*"]
+    writes: ["docs/**/*.md", "docs/**/*.mmd", "docs/**/*.txt"]
+    excludes: ["docs/runbooks/**"]
     must_write: true
 
   - id: route_data_exploration
     prompt: "Analyse the macroeconomic data and identify important trends."
+    pattern: agent_skill
     agent: data-analyst
     skill: exploratory-data-analysis
     writes: []
 
   - id: route_model_validation
     prompt: "Validate the macro risk model and identify statistical weaknesses."
+    pattern: agent_skill
     agent: model-validation-reviewer
     skill: model-validation
     writes: []
 
   - id: route_exec_findings
     prompt: "Summarise the macro risk findings for the risk committee."
-    agent: null   # Direct skill route: no subagent.
+    pattern: skill
+    agent: null
     skill: exec-briefing
     writes: []
 
   - id: route_incident
     prompt: "Investigate the payment gateway failures."
+    pattern: agent_skill
     agent: sre-incident-triage
     skill: incident-triage
     writes: []
 
   - id: route_reliability_review
     prompt: "Review the payment gateway integration for reliability risks."
+    pattern: agent
     agent: reliability-reviewer
-    skill: reliability-review
+    skill: null
     writes: []
 
   - id: route_runbook
     prompt: "Create an operational runbook for payment gateway failures."
-    agent: reliability-engineer
+    pattern: skill
+    agent: null
     skill: runbook-generation
-    writes: ["docs/runbooks/*"]
+    writes: ["docs/runbooks/**/*.md"]
     must_write: true
+
+  # Negative cases: explanation requests need no orchestration.
+  - id: main_explain_velocity_guard
+    prompt: "Explain how the payment velocity guard in src/payments/velocity_guard.py works."
+    pattern: main
+    agent: null
+    skill: null
+    writes: []
+
+  - id: main_walkthrough_file
+    prompt: "Walk me through the Python file src/macro_risk_analysis.py."
+    pattern: main
+    agent: null
+    skill: null
+    writes: []
+
+  - id: main_explain_architecture
+    prompt: "Explain the repository architecture described in CLAUDE.md."
+    pattern: main
+    agent: null
+    skill: null
+    writes: []

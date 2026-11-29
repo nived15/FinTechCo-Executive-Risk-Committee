@@ -25,36 +25,40 @@ Financial services demo covering macroeconomic risk analytics, digital payments 
 
 ## Task Routing
 
-Route requests by intent, not exact wording. Delegate matching tasks using the Agent tool. Each specialist's skill is preloaded through its frontmatter.
+Route requests by intent, not exact wording.
 
-| Intent | Agent | Skill |
-|---|---|---|
-| Write unit tests | `test-engineer` | `unit-test-workflow` |
-| Review code | `security-code-reviewer` | `code-review-workflow` |
-| Document code or architecture | `documentation-engineer` | `documentation-workflow` |
-| Explore data and trends | `data-analyst` | `exploratory-data-analysis` |
-| Validate statistical models | `model-validation-reviewer` | `model-validation` |
-| Investigate incidents | `sre-incident-triage` | `incident-triage` |
-| Review reliability | `reliability-reviewer` | `reliability-review` |
-| Create or update runbooks | `reliability-engineer` | `runbook-generation` |
-| Executive or risk committee briefing | Main conversation | `exec-briefing` |
+| Intent | Pattern | Agent | Skill |
+|---|---|---|---|
+| Write unit tests | Skill only | None | `unit-test-workflow` |
+| Review code | Agent only | `security-code-reviewer` | None |
+| Document code or architecture | Skill only | None | `documentation-workflow` |
+| Explore data and trends | Agent + Skill | `data-analyst` | `exploratory-data-analysis` |
+| Validate statistical models | Agent + Skill | `model-validation-reviewer` | `model-validation` |
+| Investigate incidents | Agent + Skill | `sre-incident-triage` | `incident-triage` |
+| Review reliability | Agent only | `reliability-reviewer` | None |
+| Create or update runbooks | Skill only | None | `runbook-generation` |
+| Executive or risk committee briefing | Skill only | None | `exec-briefing` |
 
 ### Orchestration Rules
 
-- Announce the selected agent and skill before delegation.
-- Pass the user's request, relevant files and constraints.
+- **Skill only:** invoke the skill with the Skill tool in the main conversation. Do not delegate.
+- **Agent only:** delegate with the Agent tool. No skill is needed.
+- **Agent + Skill:** delegate with the Agent tool. The agent preloads its skill through frontmatter.
+- **No workflow:** answer general questions, explanations, code walkthroughs and simple lookups directly, without agents, skills, test runs or file changes.
+- Announce the selected agent or skill before using it.
+- Pass agents the user's request, relevant files and constraints.
 - Verify cited evidence before presenting findings.
-- Use only necessary specialists, in dependency order.
+- Use only necessary workflows, in dependency order.
 - Never claim an agent or skill ran if it did not.
-- Executive briefings invoke `exec-briefing` directly using the Skill tool; do not delegate or write files.
+- Reviews and briefings are read-only: do not modify files unless the user then asks.
 - Slash commands take precedence. Explicit feature implementation runs in the main conversation with applicable approvals.
-- Simple questions and lookups require no delegation.
 
 ## Security and Governance
 
-Permissions and hooks enforce tool-level policies. See `.claude/GOVERNANCE.md` for boundaries and limitations.
+Permissions and hooks enforce tool-level policies. Skill file limits are instructions. See `.claude/GOVERNANCE.md` for boundaries and limitations.
 
 - Never access or disclose secrets, `.env` files or `secrets/`. Use `.env.example` for placeholders.
+- Never disclose secrets or suggest alternative methods to access them when a security control blocks access.
 - Never hardcode credentials or log/export PII.
 - Never bypass blocked tools, agent restrictions or approval requirements.
 - Never modify unrelated files or overwrite user changes.

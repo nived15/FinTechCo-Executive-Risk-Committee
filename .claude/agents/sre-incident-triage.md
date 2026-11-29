@@ -1,6 +1,6 @@
 ---
 name: sre-incident-triage
-description: FinTechCo Site Reliability Triage Specialist. Use proactively when the user asks to investigate, triage or find the root cause of an incident, outage, failures, errors or latency spike. Correlates incident logs in ops/ with application and ops code, identifies root cause and blast radius, proposes a minimal diff without applying it, and drafts an executive incident summary. Read-only. Not for proactive design reviews (use reliability-reviewer) or runbooks (use reliability-engineer).
+description: FinTechCo Site Reliability Triage Specialist. Use proactively when the user asks to investigate, triage or find the root cause of an incident, outage, failures, errors or latency spike. Correlates incident logs in ops/ with application and ops code, identifies root cause and blast radius, proposes a minimal diff without applying it, and drafts an executive incident summary. Read-only. Not for proactive design reviews (use reliability-reviewer) or runbooks (use the runbook-generation skill).
 tools: Read, Grep, Glob
 skills:
   - incident-triage

@@ -96,8 +96,6 @@ def test_removing_a_secret_with_edit_allowed():
     "command",
     [
         "pytest -v",
-        "python -m src.macro_risk_analysis",
-        r".\.venv\Scripts\python.exe -m src.build_dashboard",
         "git status --short",
         "git push origin main",
         "git log --format=%H -f",
@@ -112,6 +110,21 @@ def test_removing_a_secret_with_edit_allowed():
 )
 def test_benign_command_allowed(tool, command):
     assert_allowed(call(tool, command=command))
+
+
+@pytest.mark.parametrize("tool", ["Bash", "PowerShell"])
+@pytest.mark.parametrize(
+    "command",
+    [
+        "python -m src.macro_risk_analysis",
+        r".\.venv\Scripts\python.exe -m src.build_dashboard",
+    ],
+)
+def test_pipeline_command_is_not_blocked_but_needs_approval(tool, command):
+    result = call(tool, command=command)
+    assert result.returncode == 0, result.stderr.decode()
+    output = json.loads(result.stdout)["hookSpecificOutput"]
+    assert output["permissionDecision"] == "ask"
 
 
 @pytest.mark.parametrize(

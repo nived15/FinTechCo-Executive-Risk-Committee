@@ -6,7 +6,7 @@ decision sends the call to the user for approval. The guard fails closed: a
 payload it cannot inspect is blocked. Standard library only.
 
 Secret and destructive-command checks live here and apply to every caller.
-File-scope governance (per-agent write boundaries and protected paths) lives in
+File-scope governance (read-only agents, protected paths and approvals) lives in
 ``scope_policy.py`` and runs after them.
 
 This is a pattern-matching backstop, not a sandbox. A shell command can still be
