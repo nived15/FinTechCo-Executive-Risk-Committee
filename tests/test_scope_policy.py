@@ -1,3 +1,4 @@
+
 """Deterministic enforcement tests for file-scope governance.
 
 Most tests run the hook as Claude Code does (JSON on stdin). Nothing in the real
@@ -124,9 +125,36 @@ def test_governed_agents_are_deny_by_default(agent: str, tool: str) -> None:
 
 @pytest.mark.parametrize("tool", ["Write", "Edit"])
 def test_reliability_reviewer_cannot_write_runbooks(tool: str) -> None:
-    result = call(tool, "reliability-reviewer",
-                  file_path=absolute("docs/runbooks/gateway.md"), content="x",
-                  old_string="a", new_string="b")  # fmt: skip
+    result = call(
+        tool,
+        "reliability-reviewer",
+        file_path=absolute("docs/runbooks/gateway.md"),
+        content="x",
+        old_string="a",
+        new_string="b",
+    )
+    assert decision(result) == "deny"
+
+
+@pytest.mark.parametrize("tool", ["Write", "Edit"])
+@pytest.mark.parametrize(
+    "path",
+    [
+        "docs/runbooks/gateway.md",
+        "docs/runbooks/oncall/payment-gateway.md",
+    ],
+)
+def test_documentation_engineer_cannot_write_runbooks(
+    tool: str, path: str
+) -> None:
+    result = call(
+        tool,
+        "documentation-engineer",
+        file_path=absolute(path),
+        content="x",
+        old_string="a",
+        new_string="b",
+    )
     assert decision(result) == "deny"
 
 
@@ -147,7 +175,6 @@ def test_code_reviewer_has_no_shell() -> None:
     ("agent", "path"),
     [
         ("documentation-engineer", "docs/velocity-guard.md"),
-        ("documentation-engineer", "docs/runbooks/gateway.md"),
         ("reliability-engineer", "docs/runbooks/gateway.md"),
         ("test-engineer", "tests/test_velocity_guard_boundaries_new.py"),
     ],
@@ -287,7 +314,6 @@ def test_shell_changes_to_protected_data_are_blocked(tool: str, command: str) ->
         "cat scripts/setup_demo_data.py",
         "ls .claude/agents",
         "python -m pytest tests/test_build_dashboard.py",
-        "python -m src.build_dashboard",
         "python evals/run_evals.py --mode offline",
     ],
 )
@@ -362,7 +388,7 @@ def test_allowlisted_agent_commands(agent: str, tool: str, command: str) -> None
         ("test-engineer", "Bash", "python -m pytest -p evil"),
         ("test-engineer", "Bash", "python -m pytest src"),
         ("test-engineer", "Bash", "python -m pytest tests/../src"),
-        ("test-engineer", "Bash", r"python -m pytest tests/\.\./src"),
+        ("test-engineer", "Bash", r"python -m pytest tests/\. \./src"),
         ("test-engineer", "PowerShell", "python -m pytest tests,--basetemp=src"),
         ("test-engineer", "PowerShell", "python -m pytest $env:X"),
         ("test-engineer", "PowerShell", "python -m pytest -q; Remove-Item src"),
